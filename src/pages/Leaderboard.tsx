@@ -1,0 +1,173 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { supabase } from '@/integrations/supabase/client';
+import { useUser } from '@/hooks/useUser';
+import { User } from '@/types/propBets';
+import { Trophy, Medal, Award } from 'lucide-react';
+
+export default function Leaderboard() {
+  const { user, isLoading: userLoading } = useUser();
+  const navigate = useNavigate();
+  const [users, setUsers] = useState<User[]>([]);
+  const [showGlobal, setShowGlobal] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    if (!userLoading && !user) {
+      navigate('/');
+    }
+  }, [user, userLoading, navigate]);
+
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('users')
+          .select('*')
+          .order('total_score', { ascending: false });
+
+        if (error) throw error;
+        setUsers(data || []);
+      } catch (error) {
+        console.error('Error fetching leaderboard:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchUsers();
+
+    // Subscribe to realtime updates
+    const channel = supabase
+      .channel('leaderboard')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'users'
+        },
+        () => {
+          fetchUsers();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  const filteredUsers = showGlobal
+    ? users
+    : users.filter(u => u.group_name === user?.group_name);
+
+  const getRankIcon = (rank: number) => {
+    switch (rank) {
+      case 1:
+        return <Trophy className="w-6 h-6 text-primary" />;
+      case 2:
+        return <Medal className="w-6 h-6 text-muted-foreground" />;
+      case 3:
+        return <Award className="w-6 h-6 text-secondary" />;
+      default:
+        return <span className="w-6 text-center text-muted-foreground font-bold">{rank}</span>;
+    }
+  };
+
+  if (userLoading || isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-foreground text-xl">Loading...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen p-4">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-bold text-foreground">Leaderboard</h1>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => navigate('/betting-slip')}
+          className="border-accent/50 text-foreground hover:bg-accent/20"
+        >
+          My Picks
+        </Button>
+      </div>
+
+      {/* Toggle */}
+      <div className="glass-card rounded-xl p-4 mb-6 flex items-center justify-center gap-4">
+        <Label 
+          htmlFor="scope-toggle" 
+          className={`font-semibold transition-colors ${!showGlobal ? 'text-primary' : 'text-muted-foreground'}`}
+        >
+          My Group
+        </Label>
+        <Switch
+          id="scope-toggle"
+          checked={showGlobal}
+          onCheckedChange={setShowGlobal}
+          className="data-[state=checked]:bg-accent data-[state=unchecked]:bg-primary"
+        />
+        <Label 
+          htmlFor="scope-toggle" 
+          className={`font-semibold transition-colors ${showGlobal ? 'text-primary' : 'text-muted-foreground'}`}
+        >
+          Global
+        </Label>
+      </div>
+
+      {/* Leaderboard List */}
+      <div className="space-y-3">
+        {filteredUsers.length === 0 ? (
+          <div className="glass-card rounded-xl p-6 text-center text-muted-foreground">
+            No players yet in this group
+          </div>
+        ) : (
+          filteredUsers.map((u, index) => {
+            const rank = index + 1;
+            const isCurrentUser = u.id === user?.id;
+
+            return (
+              <div
+                key={u.id}
+                className={`glass-card rounded-xl p-4 flex items-center gap-4 transition-all ${
+                  isCurrentUser ? 'ring-2 ring-primary' : ''
+                }`}
+              >
+                <div className="flex items-center justify-center w-8">
+                  {getRankIcon(rank)}
+                </div>
+                
+                <div className="flex-1 min-w-0">
+                  <p className={`font-bold truncate ${isCurrentUser ? 'text-primary' : 'text-foreground'}`}>
+                    {u.name}
+                    {isCurrentUser && <span className="ml-2 text-xs">(You)</span>}
+                  </p>
+                  <p className="text-sm text-muted-foreground truncate">{u.group_name}</p>
+                </div>
+
+                <div className="text-right">
+                  <p className="text-2xl font-black text-primary">{u.total_score}</p>
+                  <p className="text-xs text-muted-foreground">points</p>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Realtime indicator */}
+      <div className="mt-6 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+        <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+        Live updates enabled
+      </div>
+    </div>
+  );
+}

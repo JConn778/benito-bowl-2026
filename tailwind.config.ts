@@ -57,6 +57,10 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        // Custom Super Bowl theme colors for direct use
+        "sb-purple": "hsl(275 100% 14%)",
+        "sb-orange": "hsl(19 100% 47%)",
+        "sb-gold": "hsl(44 100% 59%)",
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -80,10 +84,19 @@ export default {
             height: "0",
           },
         },
+        "pulse-glow": {
+          "0%, 100%": {
+            boxShadow: "0 0 20px hsl(44 100% 59% / 0.3)",
+          },
+          "50%": {
+            boxShadow: "0 0 40px hsl(44 100% 59% / 0.6)",
+          },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        "pulse-glow": "pulse-glow 2s ease-in-out infinite",
       },
     },
   },

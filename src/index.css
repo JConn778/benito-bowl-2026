@@ -2,95 +2,80 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
-All colors MUST be HSL.
+/* Super Bowl 60 Prop Bet Party App - Design System
+   Deep Purple (#240046) background, International Orange (#F04A00) accents, Sunset Gold (#FFC72C) highlights
+   All colors in HSL format
 */
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* Deep Purple background - #240046 */
+    --background: 275 100% 14%;
+    --foreground: 0 0% 100%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    /* Glassmorphism card - semi-transparent purple */
+    --card: 275 60% 20%;
+    --card-foreground: 0 0% 100%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover: 275 60% 18%;
+    --popover-foreground: 0 0% 100%;
 
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
+    /* Sunset Gold primary - #FFC72C */
+    --primary: 44 100% 59%;
+    --primary-foreground: 275 100% 14%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    /* International Orange secondary - #F04A00 */
+    --secondary: 19 100% 47%;
+    --secondary-foreground: 0 0% 100%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 275 40% 25%;
+    --muted-foreground: 0 0% 70%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    /* International Orange accent - #F04A00 */
+    --accent: 19 100% 47%;
+    --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    /* Orange-tinted borders */
+    --border: 19 60% 30%;
+    --input: 275 40% 25%;
+    --ring: 44 100% 59%;
 
-    --radius: 0.5rem;
+    --radius: 1rem;
 
-    --sidebar-background: 0 0% 98%;
-
-    --sidebar-foreground: 240 5.3% 26.1%;
-
-    --sidebar-primary: 240 5.9% 10%;
-
-    --sidebar-primary-foreground: 0 0% 98%;
-
-    --sidebar-accent: 240 4.8% 95.9%;
-
-    --sidebar-accent-foreground: 240 5.9% 10%;
-
-    --sidebar-border: 220 13% 91%;
-
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-background: 275 80% 12%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 44 100% 59%;
+    --sidebar-primary-foreground: 275 100% 14%;
+    --sidebar-accent: 19 100% 47%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 19 60% 30%;
+    --sidebar-ring: 44 100% 59%;
   }
 
+  /* No dark mode needed - app is always dark themed */
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --background: 275 100% 14%;
+    --foreground: 0 0% 100%;
+    --card: 275 60% 20%;
+    --card-foreground: 0 0% 100%;
+    --popover: 275 60% 18%;
+    --popover-foreground: 0 0% 100%;
+    --primary: 44 100% 59%;
+    --primary-foreground: 275 100% 14%;
+    --secondary: 19 100% 47%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 275 40% 25%;
+    --muted-foreground: 0 0% 70%;
+    --accent: 19 100% 47%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 19 60% 30%;
+    --input: 275 40% 25%;
+    --ring: 44 100% 59%;
   }
 }
 
@@ -100,6 +85,33 @@ All colors MUST be HSL.
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans antialiased;
+    font-family: 'Inter', 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+}
+
+@layer utilities {
+  /* Glassmorphism card effect */
+  .glass-card {
+    @apply bg-card/80 backdrop-blur-xl border border-accent/30 shadow-2xl;
+  }
+  
+  /* Gold gradient button */
+  .btn-gold {
+    @apply bg-primary text-primary-foreground font-bold shadow-lg hover:shadow-primary/50 transition-all duration-300;
+  }
+  
+  /* Orange pill selector */
+  .pill-option {
+    @apply px-4 py-2 rounded-full border-2 border-accent/50 text-foreground transition-all duration-200 cursor-pointer hover:border-accent hover:bg-accent/20;
+  }
+  
+  .pill-option-selected {
+    @apply bg-accent border-accent text-accent-foreground;
+  }
+  
+  /* Category header styling */
+  .category-header {
+    @apply text-primary font-bold text-lg uppercase tracking-wider border-b border-accent/30 pb-2 mb-4;
   }
 }
