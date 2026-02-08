@@ -27,33 +27,22 @@ export default function Login() {
     setIsSubmitting(true);
 
     try {
-      // Check if user already exists
-      const { data: existingUser } = await supabase
-        .from('users')
-        .select('*')
-        .eq('name', name.trim())
-        .eq('group_name', group)
-        .single();
+      // Use Edge Function for secure user auth
+      const { data, error } = await supabase.functions.invoke('user-auth', {
+        body: { name: name.trim(), group_name: group }
+      });
 
-      if (existingUser) {
-        // User exists, log them in
-        saveUser(existingUser);
-        toast.success(`Welcome back, ${existingUser.name}!`);
-        navigate('/betting-slip');
+      if (error) throw error;
+
+      const { user, isNew } = data;
+      saveUser(user);
+      
+      if (isNew) {
+        toast.success(`Welcome, ${user.name}! Let's make some picks!`);
       } else {
-        // Create new user
-        const { data: newUser, error } = await supabase
-          .from('users')
-          .insert({ name: name.trim(), group_name: group })
-          .select()
-          .single();
-
-        if (error) throw error;
-
-        saveUser(newUser);
-        toast.success(`Welcome, ${newUser.name}! Let's make some picks!`);
-        navigate('/betting-slip');
+        toast.success(`Welcome back, ${user.name}!`);
       }
+      navigate('/betting-slip');
     } catch (error) {
       console.error('Error:', error);
       toast.error('Something went wrong. Please try again.');

@@ -29,7 +29,7 @@ export default function BettingSlip() {
       if (!user) return;
 
       try {
-        // Fetch prop bets
+        // Fetch prop bets (still public read)
         const { data: bets, error: betsError } = await supabase
           .from('prop_bets')
           .select('*')
@@ -39,18 +39,33 @@ export default function BettingSlip() {
         
         setPropBets(bets || []);
 
-        // Check for existing answers
-        const { data: existingAnswers, error: answersError } = await supabase
-          .from('user_answers')
-          .select('*')
-          .eq('user_id', user.id);
+        // Fetch user's own answers via Edge Function
+        const { data, error: answersError } = await supabase.functions.invoke('get-user-answers', {
+          body: null,
+          method: 'GET',
+          headers: {}
+        });
 
-        if (answersError) throw answersError;
+        // Use query params approach instead
+        const response = await fetch(
+          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/get-user-answers?user_id=${user.id}`,
+          {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+            }
+          }
+        );
+        
+        if (!response.ok) throw new Error('Failed to fetch answers');
+        
+        const answersData = await response.json();
 
-        if (existingAnswers && existingAnswers.length > 0) {
+        if (answersData.answers && answersData.answers.length > 0) {
           setHasSubmitted(true);
           const answersMap: Record<string, string> = {};
-          existingAnswers.forEach(a => {
+          answersData.answers.forEach((a: { prop_bet_id: string; answer: string }) => {
             answersMap[a.prop_bet_id] = a.answer;
           });
           setAnswers(answersMap);
@@ -99,16 +114,16 @@ export default function BettingSlip() {
     setIsSubmitting(true);
 
     try {
-      // Prepare answers for upsert
+      // Prepare answers for submission
       const answersToSubmit = propBets.map(bet => ({
-        user_id: user.id,
         prop_bet_id: bet.id,
         answer: answers[bet.id].trim()
       }));
 
-      const { error } = await supabase
-        .from('user_answers')
-        .upsert(answersToSubmit, { onConflict: 'user_id,prop_bet_id' });
+      // Use Edge Function to submit answers
+      const { error } = await supabase.functions.invoke('submit-answers', {
+        body: { user_id: user.id, answers: answersToSubmit }
+      });
 
       if (error) throw error;
 
