@@ -73,7 +73,7 @@ export default function Login() {
       }}
     >
       {/* Form positioned between the goalposts - adjust top margin to align */}
-      <div className="w-full max-w-sm px-6 mt-[38vh]">
+      <div className="w-full max-w-[280px] px-4 mt-[38vh]">
         <form onSubmit={handleSubmit} className="space-y-3">
           {/* Name Input - White rounded field */}
           <Input
