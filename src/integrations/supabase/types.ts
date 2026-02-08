@@ -109,6 +109,7 @@ export type Database = {
       }
       users: {
         Row: {
+          achievements: string[]
           created_at: string
           group_name: string
           id: string
@@ -116,6 +117,7 @@ export type Database = {
           total_score: number
         }
         Insert: {
+          achievements?: string[]
           created_at?: string
           group_name: string
           id?: string
@@ -123,6 +125,7 @@ export type Database = {
           total_score?: number
         }
         Update: {
+          achievements?: string[]
           created_at?: string
           group_name?: string
           id?: string

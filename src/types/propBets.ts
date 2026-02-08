@@ -17,6 +17,7 @@ export interface User {
   group_name: string;
   total_score: number;
   created_at: string;
+  achievements: string[];
 }
 
 export interface UserAnswer {

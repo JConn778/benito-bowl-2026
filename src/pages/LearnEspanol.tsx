@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, Sparkles, Music } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { useUser } from '@/hooks/useUser';
 import bettingSlipBackground from '@/assets/betting-slip-background.png';
 
 interface SongLyric {
@@ -60,13 +62,14 @@ const SONG_LYRICS: SongLyric[] = [
 
 export default function LearnEspanol() {
   const navigate = useNavigate();
+  const { user } = useUser();
   const [currentIndex, setCurrentIndex] = useState(() => Math.floor(Math.random() * SONG_LYRICS.length));
   const [showTranslation, setShowTranslation] = useState(false);
   const [seenIndices, setSeenIndices] = useState<number[]>([currentIndex]);
 
   const currentLyric = SONG_LYRICS[currentIndex];
 
-  const handleNextLyric = () => {
+  const handleNextLyric = async () => {
     setShowTranslation(false);
     
     // Find unseen lyrics
@@ -76,7 +79,17 @@ export default function LearnEspanol() {
     if (unseenIndices.length > 0) {
       nextIndex = unseenIndices[Math.floor(Math.random() * unseenIndices.length)];
     } else {
-      // All seen, reset and pick random
+      // All seen, unlock achievement then reset
+      if (user) {
+        try {
+          await supabase.functions.invoke('unlock-achievement', {
+            body: { user_id: user.id, achievement: 'spanish_complete' }
+          });
+        } catch (error) {
+          console.error('Failed to unlock achievement:', error);
+        }
+      }
+      
       setSeenIndices([]);
       do {
         nextIndex = Math.floor(Math.random() * SONG_LYRICS.length);

@@ -252,6 +252,8 @@ export default function Leaderboard() {
                   <div className="min-w-0 flex-1">
                     <p className={`font-bold truncate flex items-center ${isCurrentUser ? 'text-primary' : 'text-foreground'} ${shouldBlur ? 'blur-sm select-none' : ''}`}>
                       <span className="truncate">{u.name}</span>
+                      {u.achievements?.includes('spanish_complete') && <span className="ml-1 flex-shrink-0">🇵🇷</span>}
+                      {u.achievements?.includes('fun_facts_complete') && <span className="ml-1 flex-shrink-0">🧠</span>}
                       {isCurrentUser && <span className="ml-2 text-xs flex-shrink-0">(You)</span>}
                     </p>
                     {u.group_name && <p className={`text-sm text-muted-foreground truncate ${shouldBlur ? 'blur-sm select-none' : ''}`}>{u.group_name}</p>}
