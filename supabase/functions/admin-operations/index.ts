@@ -169,6 +169,69 @@ Deno.serve(async (req) => {
         );
       }
 
+      case 'clear_answer': {
+        const { bet_id } = params;
+        
+        // Clear the correct answer for this bet
+        await supabase
+          .from('prop_bets')
+          .update({ correct_answer: null })
+          .eq('id', bet_id);
+
+        // Clear is_correct for all user answers to this bet
+        await supabase
+          .from('user_answers')
+          .update({ is_correct: null })
+          .eq('prop_bet_id', bet_id);
+
+        // Recalculate scores for all users
+        const { data: users } = await supabase.from('users').select('id');
+
+        for (const user of users || []) {
+          const { data: userAnswers } = await supabase
+            .from('user_answers')
+            .select('is_correct')
+            .eq('user_id', user.id);
+
+          const score = userAnswers?.filter(a => a.is_correct === true).length || 0;
+
+          await supabase
+            .from('users')
+            .update({ total_score: score })
+            .eq('id', user.id);
+        }
+
+        return new Response(
+          JSON.stringify({ success: true }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      case 'clear_all_answers': {
+        // Clear all correct answers
+        await supabase
+          .from('prop_bets')
+          .update({ correct_answer: null })
+          .neq('id', '00000000-0000-0000-0000-000000000000'); // Update all
+
+        // Clear all is_correct flags
+        await supabase
+          .from('user_answers')
+          .update({ is_correct: null })
+          .neq('id', '00000000-0000-0000-0000-000000000000'); // Update all
+
+        // Reset all user scores to 0
+        await supabase
+          .from('users')
+          .update({ total_score: 0 })
+          .neq('id', '00000000-0000-0000-0000-000000000000'); // Update all
+
+        return new Response(
+          JSON.stringify({ success: true }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
       default:
         return new Response(
           JSON.stringify({ error: 'Invalid action' }),

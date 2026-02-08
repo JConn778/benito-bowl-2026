@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { PropBet, User, getOptionsArray } from '@/types/propBets';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
-import { CheckCircle, Circle, Trash2, Users, Lock, Unlock, Loader2 } from 'lucide-react';
+import { CheckCircle, Circle, Trash2, Users, Lock, Unlock, Loader2, X } from 'lucide-react';
 import bettingSlipBackground from '@/assets/betting-slip-background.png';
 
 export default function Admin() {
@@ -84,6 +84,8 @@ export default function Admin() {
   };
 
   const [savingBetId, setSavingBetId] = useState<string | null>(null);
+  const [isClearingAll, setIsClearingAll] = useState(false);
+  const [clearingBetId, setClearingBetId] = useState<string | null>(null);
 
   const handleAnswerChange = async (betId: string, value: string) => {
     // Update local state immediately for responsive UI
@@ -114,6 +116,76 @@ export default function Admin() {
       toast.error('Failed to save answer');
     } finally {
       setSavingBetId(null);
+    }
+  };
+
+  const handleClearAnswer = async (betId: string) => {
+    if (!confirm('Clear this answer? This will reset grading for this question.')) return;
+    
+    setClearingBetId(betId);
+    try {
+      const { error } = await supabase.functions.invoke('admin-operations', {
+        body: { action: 'clear_answer', bet_id: betId },
+        headers: { 'x-admin-password': adminPassword }
+      });
+
+      if (error) throw error;
+      
+      // Update local state
+      setAnswers(prev => {
+        const newAnswers = { ...prev };
+        delete newAnswers[betId];
+        return newAnswers;
+      });
+      
+      // Refresh user scores
+      const { data } = await supabase.functions.invoke('admin-operations', {
+        body: { action: 'get_admin_data' },
+        headers: { 'x-admin-password': adminPassword }
+      });
+      if (data) {
+        setUsers(data.users || []);
+      }
+      
+      toast.success('Answer cleared!');
+    } catch (error) {
+      console.error('Error clearing answer:', error);
+      toast.error('Failed to clear answer');
+    } finally {
+      setClearingBetId(null);
+    }
+  };
+
+  const handleClearAllAnswers = async () => {
+    if (!confirm('Clear ALL correct answers? This will reset all grading and scores.')) return;
+    
+    setIsClearingAll(true);
+    try {
+      const { error } = await supabase.functions.invoke('admin-operations', {
+        body: { action: 'clear_all_answers' },
+        headers: { 'x-admin-password': adminPassword }
+      });
+
+      if (error) throw error;
+      
+      setAnswers({});
+      
+      // Refresh data
+      const { data } = await supabase.functions.invoke('admin-operations', {
+        body: { action: 'get_admin_data' },
+        headers: { 'x-admin-password': adminPassword }
+      });
+      if (data) {
+        setPropBets(data.propBets || []);
+        setUsers(data.users || []);
+      }
+      
+      toast.success('All answers cleared!');
+    } catch (error) {
+      console.error('Error clearing all answers:', error);
+      toast.error('Failed to clear all answers');
+    } finally {
+      setIsClearingAll(false);
     }
   };
 
@@ -270,11 +342,25 @@ export default function Admin() {
         )}
       </div>
 
-      {/* Progress */}
+      {/* Progress & Clear All */}
       <div className="glass-card rounded-xl p-4 mb-6">
         <div className="flex items-center justify-between">
-          <span className="text-foreground font-medium">Answers Set</span>
-          <span className="text-primary font-bold">{answeredQuestions}/{propBets.length}</span>
+          <div>
+            <span className="text-foreground font-medium">Answers Set</span>
+            <span className="text-primary font-bold ml-2">{answeredQuestions}/{propBets.length}</span>
+          </div>
+          {answeredQuestions > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleClearAllAnswers}
+              disabled={isClearingAll}
+              className="text-destructive hover:text-destructive hover:bg-destructive/10"
+            >
+              {isClearingAll ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4 mr-1" />}
+              Clear All
+            </Button>
+          )}
         </div>
       </div>
 
@@ -299,10 +385,24 @@ export default function Admin() {
                         ) : (
                           <Circle className="w-5 h-5 text-muted-foreground mt-0.5 flex-shrink-0" />
                         )}
-                        <p className="text-foreground font-medium">
+                        <p className="text-foreground font-medium flex-1">
                           <span className="text-primary mr-2">{bet.sort_order}.</span>
                           {bet.question_text}
                         </p>
+                        {hasAnswer && (
+                          <button
+                            onClick={() => handleClearAnswer(bet.id)}
+                            disabled={clearingBetId === bet.id}
+                            className="text-destructive hover:text-destructive/80 p-1"
+                            title="Clear answer"
+                          >
+                            {clearingBetId === bet.id ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <X className="w-4 h-4" />
+                            )}
+                          </button>
+                        )}
                       </div>
 
                       {bet.is_text_input ? (
