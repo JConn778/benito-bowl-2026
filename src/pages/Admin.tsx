@@ -138,7 +138,7 @@ export default function Admin() {
     }
   };
 
-  const categoryOrder = ['Pre-Game', 'Commercial', 'First Half', 'Halftime', 'Second Half', 'Post-Game'];
+  const categoryOrder = ['Pre-Game Props', 'Commercial Props', 'First Half Props', 'Apple Music Super Bowl Halftime Show ft. Bad Bunny Props', 'Second Half Props', 'Post-Game Props'];
 
   const groupedBets = propBets.reduce((acc, bet) => {
     if (!acc[bet.category]) acc[bet.category] = [];
