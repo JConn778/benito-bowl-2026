@@ -168,7 +168,7 @@ export default function Leaderboard() {
           htmlFor="scope-toggle" 
           className={`font-semibold transition-colors ${!showGlobal ? 'text-primary' : 'text-muted-foreground'}`}
         >
-          My Group
+          {user?.group_name || 'My Group'}
         </Label>
         <Switch
           id="scope-toggle"
