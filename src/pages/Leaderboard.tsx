@@ -214,7 +214,7 @@ export default function Leaderboard() {
       <div className="mt-6">
         <Button
           onClick={() => navigate('/fun-facts')}
-          className="w-full py-3 px-4 rounded-xl text-white font-semibold"
+          className="w-full py-3 px-4 rounded-xl text-white font-semibold text-sm"
           style={{ backgroundColor: '#1E3141' }}
         >
           <Sparkles className="w-4 h-4 mr-2" />
@@ -228,7 +228,7 @@ export default function Leaderboard() {
           href="https://www.bovada.lv/sports/football/super-bowl-lx-specials/super-bowl-lx-specials/futures-odd"
           target="_blank"
           rel="noopener noreferrer"
-          className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-white font-semibold transition-opacity hover:opacity-90"
+          className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-white font-semibold text-sm transition-opacity hover:opacity-90"
           style={{ backgroundColor: '#1E3141' }}
         >
           <ExternalLink className="w-4 h-4" />
