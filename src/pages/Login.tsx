@@ -108,7 +108,7 @@ export default function Login() {
             disabled={isSubmitting}
             className="w-full h-14 text-lg font-bold bg-[#B38D60] hover:bg-[#C1A378] text-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 mt-4"
           >
-            {isSubmitting ? 'Joining...' : "Let's Go!"}
+            {isSubmitting ? 'Joining...' : "¡VAMOS!"}
           </Button>
         </form>
       </div>
