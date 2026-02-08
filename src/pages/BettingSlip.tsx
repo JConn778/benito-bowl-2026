@@ -8,6 +8,10 @@ import { PropBet, getOptionsArray } from '@/types/propBets';
 import { toast } from 'sonner';
 import { Progress } from '@/components/ui/progress';
 import bettingSlipBackground from '@/assets/betting-slip-background.png';
+import coquiGif from '@/assets/coqui-reference.gif';
+
+// Question ID that needs the Coqui GIF reference
+const COQUI_QUESTION_ID = 'c69a06a5-bc78-4148-9028-02c85e6468ff';
 
 export default function BettingSlip() {
   const { user, isLoading: userLoading } = useUser();
@@ -168,6 +172,15 @@ export default function BettingSlip() {
                       <span className="text-primary mr-2">{bet.sort_order}.</span>
                       {bet.question_text}
                     </p>
+                    
+                    {/* Show Coqui GIF for the Coqui question */}
+                    {bet.id === COQUI_QUESTION_ID && (
+                      <img 
+                        src={coquiGif} 
+                        alt="Coqui reference" 
+                        className="w-32 h-auto rounded-lg mb-3"
+                      />
+                    )}
                     
                     {bet.is_text_input ? (
                       <Input
