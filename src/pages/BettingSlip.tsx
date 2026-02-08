@@ -199,9 +199,10 @@ export default function BettingSlip() {
         {hasSubmitted ? (
           <Button
             onClick={() => navigate('/leaderboard')}
-            className="w-full h-14 text-lg font-bold btn-gold rounded-xl"
+            className="w-full h-14 text-lg font-bold rounded-xl text-white"
+            style={{ backgroundColor: '#1E3141' }}
           >
-            View Leaderboard 📊
+            View Leaderboard
           </Button>
         ) : (
           <Button
