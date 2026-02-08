@@ -121,9 +121,9 @@
     @apply text-white;
   }
   
-  /* Category header styling - Deep Navy box with white text */
+  /* Category header styling - Deep Navy box spanning full width */
   .category-header {
-    @apply font-bold text-lg uppercase tracking-wider mb-4 px-4 py-3 rounded-lg text-white;
+    @apply font-bold text-lg uppercase tracking-wider mb-4 px-4 py-3 text-white -mx-4;
     background-color: #1E3141;
   }
 }
