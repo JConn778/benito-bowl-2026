@@ -28,13 +28,13 @@ export interface UserAnswer {
   created_at: string;
 }
 
-export type GroupName = "Hyde Fam" | "ALL FRIENDS group chat" | "Kjar Fam" | "Lara";
+export type GroupName = "Hyde Fam" | "ALL FRIENDS group chat" | "Kjar Fam" | "Lara/Other";
 
 export const GROUP_OPTIONS: GroupName[] = [
   "Hyde Fam",
   "ALL FRIENDS group chat", 
   "Kjar Fam",
-  "Lara"
+  "Lara/Other"
 ];
 
 // Helper to safely get options as string array
