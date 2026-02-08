@@ -103,13 +103,22 @@
     @apply bg-primary text-primary-foreground font-bold shadow-lg hover:shadow-primary/50 transition-all duration-300;
   }
   
-  /* Orange pill selector */
+  /* Pill option button - Deep Navy when selected, lighter when unselected */
   .pill-option {
-    @apply px-4 py-2 rounded-full border-2 border-accent/50 text-foreground transition-all duration-200 cursor-pointer hover:border-accent hover:bg-accent/20;
+    @apply px-4 py-2 rounded-full border-2 text-white transition-all duration-200 cursor-pointer;
+    background-color: hsl(207 36% 30%);
+    border-color: hsl(207 36% 40%);
+  }
+  
+  .pill-option:hover:not(.pill-option-selected) {
+    background-color: hsl(207 36% 35%);
+    border-color: hsl(207 36% 45%);
   }
   
   .pill-option-selected {
-    @apply bg-accent border-accent text-accent-foreground;
+    background-color: #1E3141;
+    border-color: #1E3141;
+    @apply text-white;
   }
   
   /* Category header styling */

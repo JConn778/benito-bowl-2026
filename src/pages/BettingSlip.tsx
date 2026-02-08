@@ -7,6 +7,7 @@ import { useUser } from '@/hooks/useUser';
 import { PropBet, getOptionsArray } from '@/types/propBets';
 import { toast } from 'sonner';
 import { Progress } from '@/components/ui/progress';
+import halftimeBanner from '@/assets/halftime-banner.jpg';
 
 export default function BettingSlip() {
   const { user, isLoading: userLoading } = useUser();
@@ -131,7 +132,10 @@ export default function BettingSlip() {
   }
 
   return (
-    <div className="min-h-screen pb-28">
+    <div 
+      className="min-h-screen pb-28 bg-cover bg-center bg-fixed"
+      style={{ backgroundImage: `url(${halftimeBanner})` }}
+    >
       {/* Header */}
       <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm border-b border-accent/30 p-4">
         <div className="flex items-center justify-between mb-2">
