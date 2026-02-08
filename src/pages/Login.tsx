@@ -152,26 +152,6 @@ export default function Login() {
             </Button>
           </form>
         )}
-
-        {/* DEV: Quick bypass for testing */}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={async () => {
-            const { data } = await supabase
-              .from('users')
-              .select('*')
-              .eq('name', 'Test Player Alpha')
-              .single();
-            if (data) {
-              saveUser(data);
-              navigate('/leaderboard');
-            }
-          }}
-          className="mt-8 text-white/50 hover:text-white text-xs"
-        >
-          [DEV] Skip to Leaderboard
-        </Button>
       </div>
 
     </div>
