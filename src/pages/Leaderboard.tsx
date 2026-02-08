@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { useUser } from '@/hooks/useUser';
 import { User } from '@/types/propBets';
-import { Trophy, Medal, Award } from 'lucide-react';
+import { Trophy, Medal, Award, ExternalLink } from 'lucide-react';
 import bettingSlipBackground from '@/assets/betting-slip-background.png';
 
 export default function Leaderboard() {
@@ -167,8 +167,22 @@ export default function Leaderboard() {
         )}
       </div>
 
+      {/* Results Link */}
+      <div className="mt-6">
+        <a
+          href="https://www.bovada.lv/sports/football/super-bowl-lx-specials/super-bowl-lx-specials/futures-odd"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-white font-semibold transition-opacity hover:opacity-90"
+          style={{ backgroundColor: '#1E3141' }}
+        >
+          <ExternalLink className="w-4 h-4" />
+          Results of Most Bets Can Be Found Here
+        </a>
+      </div>
+
       {/* Realtime indicator */}
-      <div className="mt-6 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+      <div className="mt-4 flex items-center justify-center gap-2 text-sm text-muted-foreground">
         <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
         Live updates enabled
       </div>
