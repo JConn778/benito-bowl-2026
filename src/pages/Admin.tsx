@@ -5,6 +5,7 @@ import { PropBet, User, getOptionsArray } from '@/types/propBets';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { CheckCircle, Circle, Save, Trash2, Users } from 'lucide-react';
+import bettingSlipBackground from '@/assets/betting-slip-background.png';
 
 export default function Admin() {
   const [propBets, setPropBets] = useState<PropBet[]>([]);
@@ -195,7 +196,10 @@ export default function Admin() {
   }
 
   return (
-    <div className="min-h-screen pb-28 p-4">
+    <div 
+      className="min-h-screen pb-28 p-4 bg-cover bg-center bg-fixed"
+      style={{ backgroundImage: `url(${bettingSlipBackground})` }}
+    >
       {/* Header */}
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-foreground mb-2">Admin Panel</h1>
@@ -323,7 +327,8 @@ export default function Admin() {
         <Button
           onClick={handleSaveAndGrade}
           disabled={isSaving}
-          className="w-full h-14 text-lg font-bold btn-gold rounded-xl"
+          className="w-full h-14 text-lg font-bold rounded-xl text-white"
+          style={{ backgroundColor: '#1E3141' }}
         >
           <Save className="w-5 h-5 mr-2" />
           {isSaving ? 'Saving & Grading...' : 'Save & Grade All'}

@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useUser } from '@/hooks/useUser';
 import { User } from '@/types/propBets';
 import { Trophy, Medal, Award } from 'lucide-react';
+import bettingSlipBackground from '@/assets/betting-slip-background.png';
 
 export default function Leaderboard() {
   const { user, isLoading: userLoading } = useUser();
@@ -87,15 +88,18 @@ export default function Leaderboard() {
   }
 
   return (
-    <div className="min-h-screen p-4">
+    <div 
+      className="min-h-screen p-4 bg-cover bg-center bg-fixed"
+      style={{ backgroundImage: `url(${bettingSlipBackground})` }}
+    >
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-foreground">Leaderboard</h1>
+        <h1 className="text-2xl font-bold text-white">Leaderboard</h1>
         <Button
-          variant="outline"
           size="sm"
           onClick={() => navigate('/betting-slip')}
-          className="border-accent/50 text-foreground hover:bg-accent/20"
+          className="text-white rounded-lg"
+          style={{ backgroundColor: '#1E3141' }}
         >
           My Picks
         </Button>

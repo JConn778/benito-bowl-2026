@@ -208,7 +208,8 @@ export default function BettingSlip() {
           <Button
             onClick={handleSubmit}
             disabled={isSubmitting || answeredCount < totalQuestions}
-            className="w-full h-14 text-lg font-bold btn-gold rounded-xl disabled:opacity-50"
+            className="w-full h-14 text-lg font-bold rounded-xl disabled:opacity-50 text-white"
+            style={{ backgroundColor: '#1E3141' }}
           >
             {isSubmitting ? 'Submitting...' : `Submit Picks (${answeredCount}/${totalQuestions})`}
           </Button>
