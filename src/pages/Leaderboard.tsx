@@ -188,7 +188,7 @@ export default function Leaderboard() {
       {!submissionsLocked && (
         <div className="glass-card rounded-xl p-4 mb-6 text-center">
           <p className="text-foreground font-medium text-sm">
-            🔒 Players will be revealed when broadcast begins, until then read some fun facts or learn some Spanish!
+            🔒 Players will be revealed when broadcast begins, until then read a bunch of Bad Bunny fun facts or learn some Bad Bunny Spanish!
           </p>
         </div>
       )}
