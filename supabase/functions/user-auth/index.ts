@@ -1,12 +1,9 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { Resend } from "npm:resend@2.0.0";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
-
-const ADMIN_EMAIL = 'jconnorhyde@gmail.com';
 
 Deno.serve(async (req) => {
   // Handle CORS preflight requests
@@ -75,27 +72,6 @@ Deno.serve(async (req) => {
 
     if (insertError) throw insertError;
 
-    // Send email notification for new player (don't block the response)
-    try {
-      const resendKey = Deno.env.get('RESEND_API_KEY');
-      if (resendKey) {
-        const resend = new Resend(resendKey);
-        await resend.emails.send({
-          from: 'Benito Bowl <onboarding@resend.dev>',
-          to: [ADMIN_EMAIL],
-          subject: `🏈 New Player: ${name.trim()}`,
-          html: `
-            <h2>New Player Registered!</h2>
-            <p><strong>Name:</strong> ${name.trim()}</p>
-            <p><strong>Group:</strong> ${group_name}</p>
-            <p><strong>Time:</strong> ${new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })}</p>
-          `,
-        });
-      }
-    } catch (emailError) {
-      // Log but don't fail the registration
-      console.error('Failed to send notification email:', emailError);
-    }
 
     return new Response(
       JSON.stringify({ user: newUser, isNew: true }),

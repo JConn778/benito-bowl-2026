@@ -1,9 +1,12 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { Resend } from "npm:resend@2.0.0";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+const ADMIN_EMAIL = 'jconnorhyde@gmail.com';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -25,10 +28,10 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     );
 
-    // Verify user exists
+    // Verify user exists and get their info
     const { data: user, error: userError } = await supabase
       .from('users')
-      .select('id')
+      .select('id, name, group_name')
       .eq('id', user_id)
       .single();
 
@@ -38,6 +41,15 @@ Deno.serve(async (req) => {
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    // Check if this is the user's first submission
+    const { data: existingAnswers } = await supabase
+      .from('user_answers')
+      .select('id')
+      .eq('user_id', user_id)
+      .limit(1);
+
+    const isFirstSubmission = !existingAnswers || existingAnswers.length === 0;
 
     // Validate and sanitize answers
     const sanitizedAnswers = answers.map((a: { prop_bet_id: string; answer: string }) => ({
@@ -52,6 +64,30 @@ Deno.serve(async (req) => {
       .upsert(sanitizedAnswers, { onConflict: 'user_id,prop_bet_id' });
 
     if (upsertError) throw upsertError;
+
+    // Send email notification only on first submission
+    if (isFirstSubmission) {
+      try {
+        const resendKey = Deno.env.get('RESEND_API_KEY');
+        if (resendKey) {
+          const resend = new Resend(resendKey);
+          await resend.emails.send({
+            from: 'Benito Bowl <onboarding@resend.dev>',
+            to: [ADMIN_EMAIL],
+            subject: `🏈 Picks Submitted: ${user.name}`,
+            html: `
+              <h2>Player Submitted Picks!</h2>
+              <p><strong>Name:</strong> ${user.name}</p>
+              <p><strong>Group:</strong> ${user.group_name}</p>
+              <p><strong>Time:</strong> ${new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })}</p>
+            `,
+          });
+        }
+      } catch (emailError) {
+        // Log but don't fail the submission
+        console.error('Failed to send notification email:', emailError);
+      }
+    }
 
     return new Response(
       JSON.stringify({ success: true }),
