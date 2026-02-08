@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useUser } from '@/hooks/useUser';
 import { ArrowLeft, Sparkles } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 import bettingSlipBackground from '@/assets/betting-slip-background.png';
 
 const FUN_FACTS = [
@@ -54,12 +55,23 @@ export default function FunFacts() {
     showNextFact(seen);
   }, []);
 
-  const showNextFact = (seen: number[]) => {
+  const showNextFact = async (seen: number[]) => {
     // Find unseen indices
     let unseenIndices = FUN_FACTS.map((_, i) => i).filter(i => !seen.includes(i));
     
-    // If all facts have been seen, reset
+    // If all facts have been seen, unlock achievement then reset
     if (unseenIndices.length === 0) {
+      // Unlock achievement
+      if (user) {
+        try {
+          await supabase.functions.invoke('unlock-achievement', {
+            body: { user_id: user.id, achievement: 'fun_facts_complete' }
+          });
+        } catch (error) {
+          console.error('Failed to unlock achievement:', error);
+        }
+      }
+      
       unseenIndices = FUN_FACTS.map((_, i) => i);
       seen = [];
       localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
