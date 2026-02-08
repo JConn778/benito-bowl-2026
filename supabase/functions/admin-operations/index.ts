@@ -134,6 +134,11 @@ Deno.serve(async (req) => {
           .select('*')
           .order('name');
 
+        // Fetch all user answers for admin view
+        const { data: allUserAnswers } = await supabase
+          .from('user_answers')
+          .select('*');
+
         // Fetch settings
         const { data: settings } = await supabase
           .from('app_settings')
@@ -149,6 +154,7 @@ Deno.serve(async (req) => {
               answeredUsers: uniqueUsers.size
             },
             users: allUsers || [],
+            userAnswers: allUserAnswers || [],
             submissionsLocked: settings?.submissions_locked || false
           }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
