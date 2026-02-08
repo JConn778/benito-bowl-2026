@@ -36,6 +36,38 @@ export default function Leaderboard() {
   const [showGlobal, setShowGlobal] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [submissionsLocked, setSubmissionsLocked] = useState(false);
+  const [hasSubmittedPicks, setHasSubmittedPicks] = useState<boolean | null>(null);
+
+  // Check if user has submitted picks
+  useEffect(() => {
+    const checkUserPicks = async () => {
+      if (!user) return;
+      
+      try {
+        const { count, error } = await supabase
+          .from('user_answers')
+          .select('*', { count: 'exact', head: true })
+          .eq('user_id', user.id);
+
+        if (error) throw error;
+        setHasSubmittedPicks((count || 0) > 0);
+      } catch (error) {
+        console.error('Error checking user picks:', error);
+        setHasSubmittedPicks(false);
+      }
+    };
+
+    if (user) {
+      checkUserPicks();
+    }
+  }, [user]);
+
+  // Redirect to betting slip if user hasn't submitted picks
+  useEffect(() => {
+    if (hasSubmittedPicks === false) {
+      navigate('/betting-slip');
+    }
+  }, [hasSubmittedPicks, navigate]);
 
   useEffect(() => {
     if (!userLoading && !user) {
