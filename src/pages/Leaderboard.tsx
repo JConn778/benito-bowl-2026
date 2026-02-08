@@ -184,14 +184,16 @@ export default function Leaderboard() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-white">Leaderboard</h1>
-        <Button
-          size="sm"
-          onClick={() => navigate('/betting-slip')}
-          className="text-white rounded-lg"
-          style={{ backgroundColor: '#1E3141' }}
-        >
-          My Picks
-        </Button>
+        {!submissionsLocked && (
+          <Button
+            size="sm"
+            onClick={() => navigate('/betting-slip')}
+            className="text-white rounded-lg"
+            style={{ backgroundColor: '#1E3141' }}
+          >
+            Edit Picks
+          </Button>
+        )}
       </div>
 
       {/* Toggle */}

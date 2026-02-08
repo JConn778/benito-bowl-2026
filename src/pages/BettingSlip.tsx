@@ -203,18 +203,18 @@ export default function BettingSlip() {
                         value={answers[bet.id] || ''}
                         onChange={(e) => handleAnswerChange(bet.id, e.target.value)}
                         className="bg-input border-accent/30 text-foreground"
-                        disabled={hasSubmitted}
+                        disabled={submissionsLocked}
                       />
                     ) : (
                       <div className="flex flex-wrap gap-2">
                         {getOptionsArray(bet.options).map((option) => (
                           <button
                             key={option}
-                            onClick={() => !hasSubmitted && handleAnswerChange(bet.id, option)}
-                            disabled={hasSubmitted}
+                            onClick={() => !submissionsLocked && handleAnswerChange(bet.id, option)}
+                            disabled={submissionsLocked}
                             className={`pill-option ${
                               answers[bet.id] === option ? 'pill-option-selected' : ''
-                            } ${hasSubmitted ? 'opacity-70 cursor-not-allowed' : ''}`}
+                            } ${submissionsLocked ? 'opacity-70 cursor-not-allowed' : ''}`}
                           >
                             {option}
                           </button>
@@ -231,11 +231,9 @@ export default function BettingSlip() {
 
       {/* Fixed Bottom Bar */}
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/95 backdrop-blur-sm border-t border-accent/30">
-        {hasSubmitted || submissionsLocked ? (
+        {submissionsLocked ? (
           <div className="space-y-2">
-            {submissionsLocked && !hasSubmitted && (
-              <p className="text-center text-sm text-muted-foreground">Submissions are now closed</p>
-            )}
+            <p className="text-center text-sm text-muted-foreground">Submissions are now closed</p>
             <Button
               onClick={() => navigate('/leaderboard')}
               className="w-full h-14 text-lg font-bold rounded-xl text-white"
@@ -251,7 +249,7 @@ export default function BettingSlip() {
             className="w-full h-14 text-lg font-bold rounded-xl disabled:opacity-50 text-white"
             style={{ backgroundColor: '#1E3141' }}
           >
-            {isSubmitting ? 'Submitting...' : `Submit Picks (${answeredCount}/${totalQuestions})`}
+            {isSubmitting ? 'Submitting...' : hasSubmitted ? `Update Picks (${answeredCount}/${totalQuestions})` : `Submit Picks (${answeredCount}/${totalQuestions})`}
           </Button>
         )}
       </div>
