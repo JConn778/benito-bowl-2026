@@ -116,9 +116,9 @@
   }
   
   .pill-option-selected {
-    background-color: #1E3141;
-    border-color: #1E3141;
-    @apply text-white;
+    background-color: #C1A378;
+    border-color: #C1A378;
+    @apply text-white font-semibold;
   }
   
   /* Category header styling - Deep Navy box spanning full width */
