@@ -2,80 +2,82 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Super Bowl 60 Prop Bet Party App - Design System
-   Deep Purple (#240046) background, International Orange (#F04A00) accents, Sunset Gold (#FFC72C) highlights
+/* Super Bowl LX Prop Bet App - Cinematic Sunset Design System
+   Deep Navy (#1E3141) background, Golden Sand (#C1A378) primary, Bronze (#B38D60) accents
    All colors in HSL format
 */
 
 @layer base {
   :root {
-    /* Deep Purple background - #240046 */
-    --background: 275 100% 14%;
-    --foreground: 0 0% 100%;
+    /* Deep Navy background - #1E3141 */
+    --background: 207 36% 19%;
+    --foreground: 36 30% 90%;
 
-    /* Glassmorphism card - semi-transparent purple */
-    --card: 275 60% 20%;
-    --card-foreground: 0 0% 100%;
+    /* Slightly lighter navy card - #253545 */
+    --card: 207 29% 21%;
+    --card-foreground: 36 30% 92%;
 
-    --popover: 275 60% 18%;
-    --popover-foreground: 0 0% 100%;
+    /* Blue-gray popover - #3E4D51 */
+    --popover: 191 14% 28%;
+    --popover-foreground: 36 30% 92%;
 
-    /* Sunset Gold primary - #FFC72C */
-    --primary: 44 100% 59%;
-    --primary-foreground: 275 100% 14%;
+    /* Golden Sand primary - #C1A378 */
+    --primary: 36 39% 61%;
+    --primary-foreground: 207 36% 12%;
 
-    /* International Orange secondary - #F04A00 */
-    --secondary: 19 100% 47%;
-    --secondary-foreground: 0 0% 100%;
+    /* Bronze secondary - #B38D60 */
+    --secondary: 32 40% 54%;
+    --secondary-foreground: 207 36% 12%;
 
-    --muted: 275 40% 25%;
-    --muted-foreground: 0 0% 70%;
+    /* Blue-gray muted - #3E4D51 */
+    --muted: 191 14% 28%;
+    --muted-foreground: 40 9% 58%;
 
-    /* International Orange accent - #F04A00 */
-    --accent: 19 100% 47%;
-    --accent-foreground: 0 0% 100%;
+    /* Bronze accent - #B38D60 */
+    --accent: 32 40% 54%;
+    --accent-foreground: 207 36% 12%;
 
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    /* Orange-tinted borders */
-    --border: 19 60% 30%;
-    --input: 275 40% 25%;
-    --ring: 44 100% 59%;
+    /* Dark warm border - #423F3D */
+    --border: 24 5% 25%;
+    --input: 191 14% 28%;
+    --ring: 36 39% 61%;
 
-    --radius: 1rem;
+    --radius: 0.75rem;
 
-    --sidebar-background: 275 80% 12%;
-    --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 44 100% 59%;
-    --sidebar-primary-foreground: 275 100% 14%;
-    --sidebar-accent: 19 100% 47%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 19 60% 30%;
-    --sidebar-ring: 44 100% 59%;
+    --sidebar-background: 26 16% 11%;
+    --sidebar-foreground: 36 30% 92%;
+    --sidebar-primary: 36 39% 61%;
+    --sidebar-primary-foreground: 207 36% 12%;
+    --sidebar-accent: 32 40% 54%;
+    --sidebar-accent-foreground: 207 36% 12%;
+    --sidebar-border: 24 5% 25%;
+    --sidebar-ring: 36 39% 61%;
   }
 
   /* No dark mode needed - app is always dark themed */
   .dark {
-    --background: 275 100% 14%;
-    --foreground: 0 0% 100%;
-    --card: 275 60% 20%;
-    --card-foreground: 0 0% 100%;
-    --popover: 275 60% 18%;
-    --popover-foreground: 0 0% 100%;
-    --primary: 44 100% 59%;
-    --primary-foreground: 275 100% 14%;
-    --secondary: 19 100% 47%;
-    --secondary-foreground: 0 0% 100%;
-    --muted: 275 40% 25%;
-    --muted-foreground: 0 0% 70%;
-    --accent: 19 100% 47%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 84.2% 60.2%;
+    --background: 207 36% 19%;
+    --foreground: 36 30% 90%;
+    --card: 207 29% 21%;
+    --card-foreground: 36 30% 92%;
+    --popover: 191 14% 28%;
+    --popover-foreground: 36 30% 92%;
+    --primary: 36 39% 61%;
+    --primary-foreground: 207 36% 12%;
+    --secondary: 32 40% 54%;
+    --secondary-foreground: 207 36% 12%;
+    --muted: 191 14% 28%;
+    --muted-foreground: 40 9% 58%;
+    --accent: 32 40% 54%;
+    --accent-foreground: 207 36% 12%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
-    --border: 19 60% 30%;
-    --input: 275 40% 25%;
-    --ring: 44 100% 59%;
+    --border: 24 5% 25%;
+    --input: 191 14% 28%;
+    --ring: 36 39% 61%;
   }
 }
 
