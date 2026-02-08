@@ -125,25 +125,15 @@ export default function FunFacts() {
         {seenIndices.length} of {FUN_FACTS.length} facts discovered
       </p>
 
-      {/* Action Buttons */}
-      <div className="space-y-3">
-        <Button
-          onClick={handleNextFact}
-          className="w-full py-6 text-lg font-bold rounded-xl text-white"
-          style={{ backgroundColor: '#1E3141' }}
-        >
-          <Sparkles className="w-5 h-5 mr-2" />
-          Another Fun Fact!
-        </Button>
-        
-        <Button
-          variant="outline"
-          onClick={() => navigate('/leaderboard')}
-          className="w-full py-6 text-lg font-semibold rounded-xl border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground"
-        >
-          Back to Leaderboard
-        </Button>
-      </div>
+      {/* Action Button */}
+      <Button
+        onClick={handleNextFact}
+        className="w-full py-6 text-lg font-bold rounded-xl text-white"
+        style={{ backgroundColor: '#1E3141' }}
+      >
+        <Sparkles className="w-5 h-5 mr-2" />
+        Another Fun Fact!
+      </Button>
     </div>
   );
 }
