@@ -181,11 +181,6 @@ export default function Leaderboard() {
         </a>
       </div>
 
-      {/* Realtime indicator */}
-      <div className="mt-4 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-        <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-        Live updates enabled
-      </div>
     </div>
   );
 }
