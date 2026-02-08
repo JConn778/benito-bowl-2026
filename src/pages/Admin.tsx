@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { PropBet, User, getOptionsArray } from '@/types/propBets';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
-import { CheckCircle, Circle, Save, Trash2, Users } from 'lucide-react';
+import { CheckCircle, Circle, Save, Trash2, Users, Lock, Unlock } from 'lucide-react';
 import bettingSlipBackground from '@/assets/betting-slip-background.png';
 
 export default function Admin() {
@@ -18,6 +18,8 @@ export default function Admin() {
   const [stats, setStats] = useState({ totalUsers: 0, answeredUsers: 0 });
   const [users, setUsers] = useState<User[]>([]);
   const [showPlayers, setShowPlayers] = useState(false);
+  const [submissionsLocked, setSubmissionsLocked] = useState(false);
+  const [isTogglingLock, setIsTogglingLock] = useState(false);
 
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,6 +45,7 @@ export default function Admin() {
       setPropBets(data.propBets || []);
       setStats(data.stats);
       setUsers(data.users || []);
+      setSubmissionsLocked(data.submissionsLocked || false);
 
       // Set current answers
       const currentAnswers: Record<string, string> = {};
@@ -58,6 +61,26 @@ export default function Admin() {
       toast.error('Authentication failed');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleToggleLock = async () => {
+    setIsTogglingLock(true);
+    try {
+      const { error } = await supabase.functions.invoke('admin-operations', {
+        body: { action: 'toggle_submissions_lock', locked: !submissionsLocked },
+        headers: { 'x-admin-password': adminPassword }
+      });
+
+      if (error) throw error;
+
+      setSubmissionsLocked(!submissionsLocked);
+      toast.success(submissionsLocked ? 'Submissions unlocked!' : 'Submissions locked!');
+    } catch (error) {
+      console.error('Error toggling lock:', error);
+      toast.error('Failed to toggle lock');
+    } finally {
+      setIsTogglingLock(false);
     }
   };
 
@@ -179,6 +202,35 @@ export default function Admin() {
         <div className="glass-card rounded-xl p-4 text-center">
           <p className="text-3xl font-black text-accent">{stats.answeredUsers}</p>
           <p className="text-sm text-muted-foreground">Submitted Picks</p>
+        </div>
+      </div>
+
+      {/* Submissions Lock Toggle */}
+      <div className="glass-card rounded-xl p-4 mb-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            {submissionsLocked ? (
+              <Lock className="w-5 h-5 text-destructive" />
+            ) : (
+              <Unlock className="w-5 h-5 text-primary" />
+            )}
+            <div>
+              <p className="text-foreground font-medium">
+                {submissionsLocked ? 'Submissions Locked' : 'Submissions Open'}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {submissionsLocked ? 'Players cannot submit new picks' : 'Players can submit picks'}
+              </p>
+            </div>
+          </div>
+          <Button
+            onClick={handleToggleLock}
+            disabled={isTogglingLock}
+            variant={submissionsLocked ? "default" : "destructive"}
+            size="sm"
+          >
+            {isTogglingLock ? '...' : submissionsLocked ? 'Unlock' : 'Lock'}
+          </Button>
         </div>
       </div>
 

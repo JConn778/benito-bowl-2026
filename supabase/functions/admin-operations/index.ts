@@ -134,6 +134,13 @@ Deno.serve(async (req) => {
           .select('*')
           .order('name');
 
+        // Fetch settings
+        const { data: settings } = await supabase
+          .from('app_settings')
+          .select('submissions_locked')
+          .eq('id', 'global')
+          .single();
+
         return new Response(
           JSON.stringify({
             propBets: propBets || [],
@@ -141,8 +148,23 @@ Deno.serve(async (req) => {
               totalUsers: totalUsers || 0,
               answeredUsers: uniqueUsers.size
             },
-            users: allUsers || []
+            users: allUsers || [],
+            submissionsLocked: settings?.submissions_locked || false
           }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      case 'toggle_submissions_lock': {
+        const { locked } = params;
+        
+        await supabase
+          .from('app_settings')
+          .update({ submissions_locked: locked, updated_at: new Date().toISOString() })
+          .eq('id', 'global');
+
+        return new Response(
+          JSON.stringify({ success: true, locked }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }

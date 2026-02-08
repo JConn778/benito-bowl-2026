@@ -21,6 +21,7 @@ export default function BettingSlip() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [submissionsLocked, setSubmissionsLocked] = useState(false);
 
   useEffect(() => {
     if (!userLoading && !user) {
@@ -59,6 +60,15 @@ export default function BettingSlip() {
           });
           setAnswers(answersMap);
         }
+
+        // Check if submissions are locked
+        const { data: settings } = await supabase
+          .from('app_settings')
+          .select('submissions_locked')
+          .eq('id', 'global')
+          .single();
+        
+        setSubmissionsLocked(settings?.submissions_locked || false);
       } catch (error) {
         console.error('Error fetching data:', error);
         toast.error('Failed to load questions');
@@ -100,6 +110,11 @@ export default function BettingSlip() {
 
   const handleSubmit = async () => {
     if (!user) return;
+
+    if (submissionsLocked) {
+      toast.error('Submissions are now closed!');
+      return;
+    }
 
     const unanswered = propBets.filter(b => !answers[b.id]?.trim());
     if (unanswered.length > 0) {
@@ -216,14 +231,19 @@ export default function BettingSlip() {
 
       {/* Fixed Bottom Bar */}
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/95 backdrop-blur-sm border-t border-accent/30">
-        {hasSubmitted ? (
-          <Button
-            onClick={() => navigate('/leaderboard')}
-            className="w-full h-14 text-lg font-bold rounded-xl text-white"
-            style={{ backgroundColor: '#1E3141' }}
-          >
-            View Leaderboard
-          </Button>
+        {hasSubmitted || submissionsLocked ? (
+          <div className="space-y-2">
+            {submissionsLocked && !hasSubmitted && (
+              <p className="text-center text-sm text-muted-foreground">Submissions are now closed</p>
+            )}
+            <Button
+              onClick={() => navigate('/leaderboard')}
+              className="w-full h-14 text-lg font-bold rounded-xl text-white"
+              style={{ backgroundColor: '#1E3141' }}
+            >
+              View Leaderboard
+            </Button>
+          </div>
         ) : (
           <Button
             onClick={handleSubmit}
