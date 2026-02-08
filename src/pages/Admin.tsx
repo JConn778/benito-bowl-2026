@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { PropBet, User, getOptionsArray } from '@/types/propBets';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
-import { CheckCircle, Circle, Save, Trash2, Users, Lock, Unlock } from 'lucide-react';
+import { CheckCircle, Circle, Trash2, Users, Lock, Unlock, Loader2 } from 'lucide-react';
 import bettingSlipBackground from '@/assets/betting-slip-background.png';
 
 export default function Admin() {
@@ -14,7 +14,6 @@ export default function Admin() {
   const [propBets, setPropBets] = useState<PropBet[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
   const [stats, setStats] = useState({ totalUsers: 0, answeredUsers: 0 });
   const [users, setUsers] = useState<User[]>([]);
   const [showPlayers, setShowPlayers] = useState(false);
@@ -84,8 +83,38 @@ export default function Admin() {
     }
   };
 
-  const handleAnswerChange = (betId: string, value: string) => {
-    setAnswers(prev => ({ ...prev, [betId]: value }));
+  const [savingBetId, setSavingBetId] = useState<string | null>(null);
+
+  const handleAnswerChange = async (betId: string, value: string) => {
+    // Update local state immediately for responsive UI
+    const newAnswers = { ...answers, [betId]: value };
+    setAnswers(newAnswers);
+    
+    // Auto-save this single answer
+    setSavingBetId(betId);
+    try {
+      const { error } = await supabase.functions.invoke('admin-operations', {
+        body: { action: 'save_and_grade', answers: newAnswers },
+        headers: { 'x-admin-password': adminPassword }
+      });
+
+      if (error) throw error;
+      toast.success('Answer saved & graded!');
+      
+      // Refresh user scores in background
+      const { data } = await supabase.functions.invoke('admin-operations', {
+        body: { action: 'get_admin_data' },
+        headers: { 'x-admin-password': adminPassword }
+      });
+      if (data) {
+        setUsers(data.users || []);
+      }
+    } catch (error) {
+      console.error('Error saving:', error);
+      toast.error('Failed to save answer');
+    } finally {
+      setSavingBetId(null);
+    }
   };
 
   const handleDeleteUser = async (userId: string, userName: string) => {
@@ -109,37 +138,6 @@ export default function Admin() {
     } catch (error) {
       console.error('Error deleting user:', error);
       toast.error('Failed to delete user');
-    }
-  };
-
-  const handleSaveAndGrade = async () => {
-    setIsSaving(true);
-
-    try {
-      const { error } = await supabase.functions.invoke('admin-operations', {
-        body: { action: 'save_and_grade', answers },
-        headers: { 'x-admin-password': adminPassword }
-      });
-
-      if (error) throw error;
-
-      toast.success('Answers saved and scores updated!');
-      
-      // Refresh data
-      const { data } = await supabase.functions.invoke('admin-operations', {
-        body: { action: 'get_admin_data' },
-        headers: { 'x-admin-password': adminPassword }
-      });
-
-      if (data) {
-        setPropBets(data.propBets || []);
-        setUsers(data.users || []);
-      }
-    } catch (error) {
-      console.error('Error saving:', error);
-      toast.error('Failed to save and grade');
-    } finally {
-      setIsSaving(false);
     }
   };
 
@@ -184,7 +182,7 @@ export default function Admin() {
 
   return (
     <div 
-      className="min-h-screen pb-28 p-4 bg-cover bg-center bg-fixed"
+      className="min-h-screen pb-8 p-4 bg-cover bg-center bg-fixed"
       style={{ backgroundImage: `url(${bettingSlipBackground})` }}
     >
       {/* Header */}
@@ -315,14 +313,20 @@ export default function Admin() {
                           className="bg-input border-accent/30 text-foreground"
                         />
                       ) : (
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap gap-2 relative">
+                          {savingBetId === bet.id && (
+                            <div className="absolute inset-0 flex items-center justify-center bg-background/50 rounded-lg z-10">
+                              <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                            </div>
+                          )}
                           {getOptionsArray(bet.options).map((option) => (
                             <button
                               key={String(option)}
                               onClick={() => handleAnswerChange(bet.id, String(option))}
+                              disabled={savingBetId !== null}
                               className={`pill-option ${
                                 answers[bet.id] === String(option) ? 'pill-option-selected' : ''
-                              }`}
+                              } ${savingBetId !== null ? 'opacity-50' : ''}`}
                             >
                               {String(option)}
                             </button>
@@ -338,18 +342,6 @@ export default function Admin() {
         })}
       </div>
 
-      {/* Fixed Bottom Bar */}
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/95 backdrop-blur-sm border-t border-accent/30">
-        <Button
-          onClick={handleSaveAndGrade}
-          disabled={isSaving}
-          className="w-full h-14 text-lg font-bold rounded-xl text-white"
-          style={{ backgroundColor: '#1E3141' }}
-        >
-          <Save className="w-5 h-5 mr-2" />
-          {isSaving ? 'Saving & Grading...' : 'Save & Grade All'}
-        </Button>
-      </div>
     </div>
   );
 }
