@@ -19,11 +19,11 @@ const getTeamIcon = (answer: string | undefined) => {
   
   const normalizedAnswer = answer.toLowerCase().trim();
   if (normalizedAnswer.includes('seahawk')) {
-    return <img src={seahawksLogo} alt="Seahawks" className="w-5 h-5 inline-block ml-1.5 object-contain" />;
+    return <img src={seahawksLogo} alt="Seahawks" className="w-10 h-10 object-contain" />;
   } else if (normalizedAnswer.includes('patriot')) {
-    return <img src={patriotsLogo} alt="Patriots" className="w-5 h-5 inline-block ml-1.5 object-contain" />;
+    return <img src={patriotsLogo} alt="Patriots" className="w-10 h-10 object-contain" />;
   } else if (normalizedAnswer.includes('bad bunny') || normalizedAnswer.includes('bunny')) {
-    return <img src={badBunnyShrek} alt="Bad Bunny" className="w-5 h-5 inline-block ml-1.5 object-contain" />;
+    return <img src={badBunnyShrek} alt="Bad Bunny" className="w-10 h-10 object-contain" />;
   }
   return null;
 };
@@ -189,13 +189,15 @@ export default function Leaderboard() {
                   {getRankIcon(rank)}
                 </div>
                 
-                <div className="flex-1 min-w-0">
-                  <p className={`font-bold truncate flex items-center ${isCurrentUser ? 'text-primary' : 'text-foreground'}`}>
-                    <span className="truncate">{u.name}</span>
-                    {getTeamIcon(userPicks[u.id])}
-                    {isCurrentUser && <span className="ml-2 text-xs flex-shrink-0">(You)</span>}
-                  </p>
-                  <p className="text-sm text-muted-foreground truncate">{u.group_name}</p>
+                <div className="flex-1 min-w-0 flex items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className={`font-bold truncate flex items-center ${isCurrentUser ? 'text-primary' : 'text-foreground'}`}>
+                      <span className="truncate">{u.name}</span>
+                      {isCurrentUser && <span className="ml-2 text-xs flex-shrink-0">(You)</span>}
+                    </p>
+                    <p className="text-sm text-muted-foreground truncate">{u.group_name}</p>
+                  </div>
+                  {getTeamIcon(userPicks[u.id])}
                 </div>
 
                 <div className="text-right">
