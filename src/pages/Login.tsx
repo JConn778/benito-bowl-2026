@@ -51,19 +51,6 @@ export default function Login() {
     }
   };
 
-  // Dev skip - remove before distribution
-  const handleDevSkip = () => {
-    const testUser = {
-      id: "e15cdef7-5411-4c37-af02-e2946ca4c895",
-      name: "Test User",
-      group_name: "Hyde Fam",
-      total_score: 0,
-      created_at: new Date().toISOString()
-    };
-    saveUser(testUser);
-    navigate('/leaderboard');
-  };
-
   return (
     <div 
       className="min-h-screen flex flex-col items-center justify-start relative"
@@ -116,13 +103,6 @@ export default function Login() {
         </form>
       </div>
 
-      {/* Dev skip button - REMOVE BEFORE DISTRIBUTION */}
-      <button
-        onClick={handleDevSkip}
-        className="fixed bottom-4 right-4 px-3 py-1 text-xs bg-black/50 text-white/70 rounded hover:bg-black/70"
-      >
-        Skip →
-      </button>
     </div>
   );
 }
