@@ -8,6 +8,8 @@ import { CheckCircle, Circle, Save, Trash2, Users } from 'lucide-react';
 import bettingSlipBackground from '@/assets/betting-slip-background.png';
 
 export default function Admin() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [passwordInput, setPasswordInput] = useState('');
   const [propBets, setPropBets] = useState<PropBet[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(true);
@@ -15,6 +17,16 @@ export default function Admin() {
   const [stats, setStats] = useState({ totalUsers: 0, answeredUsers: 0 });
   const [users, setUsers] = useState<User[]>([]);
   const [showPlayers, setShowPlayers] = useState(false);
+
+  const handlePasswordSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (passwordInput === 'DtMF') {
+      setIsAuthenticated(true);
+    } else {
+      setPasswordInput('');
+    }
+  };
+
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -186,6 +198,26 @@ export default function Admin() {
   }, {} as Record<string, PropBet[]>);
 
   const answeredQuestions = Object.values(answers).filter(a => a?.trim()).length;
+
+  // Password gate
+  if (!isAuthenticated) {
+    return (
+      <div 
+        className="min-h-screen flex items-center justify-center p-4 bg-cover bg-center bg-fixed"
+        style={{ backgroundImage: `url(${bettingSlipBackground})` }}
+      >
+        <form onSubmit={handlePasswordSubmit} className="w-full max-w-xs">
+          <Input
+            type="password"
+            value={passwordInput}
+            onChange={(e) => setPasswordInput(e.target.value)}
+            className="bg-input border-accent/30 text-foreground text-center"
+            autoFocus
+          />
+        </form>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
