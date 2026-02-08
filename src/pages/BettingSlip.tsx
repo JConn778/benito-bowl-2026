@@ -84,7 +84,14 @@ export default function BettingSlip() {
   const progressPercent = totalQuestions > 0 ? (answeredCount / totalQuestions) * 100 : 0;
 
   const handleAnswerChange = (betId: string, value: string) => {
-    setAnswers(prev => ({ ...prev, [betId]: value }));
+    setAnswers(prev => {
+      // Toggle off if same value clicked again
+      if (prev[betId] === value) {
+        const { [betId]: _, ...rest } = prev;
+        return rest;
+      }
+      return { ...prev, [betId]: value };
+    });
   };
 
   const handleSubmit = async () => {
