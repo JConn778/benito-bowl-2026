@@ -8,11 +8,31 @@ import { useUser } from '@/hooks/useUser';
 import { User } from '@/types/propBets';
 import { Trophy, Medal, Award, ExternalLink, Sparkles } from 'lucide-react';
 import bettingSlipBackground from '@/assets/betting-slip-background.png';
+import seahawksLogo from '@/assets/seahawks.svg';
+import patriotsLogo from '@/assets/patriots.svg';
+import badBunnyShrek from '@/assets/bad-bunny-shrek.png';
+
+const SUPER_BOWL_WINNER_QUESTION_ID = 'fff25da1-74d4-4381-90f7-35d06ff97726';
+
+const getTeamIcon = (answer: string | undefined) => {
+  if (!answer) return null;
+  
+  const normalizedAnswer = answer.toLowerCase().trim();
+  if (normalizedAnswer.includes('seahawk')) {
+    return <img src={seahawksLogo} alt="Seahawks" className="w-5 h-5 inline-block ml-1.5 object-contain" />;
+  } else if (normalizedAnswer.includes('patriot')) {
+    return <img src={patriotsLogo} alt="Patriots" className="w-5 h-5 inline-block ml-1.5 object-contain" />;
+  } else if (normalizedAnswer.includes('bad bunny') || normalizedAnswer.includes('bunny')) {
+    return <img src={badBunnyShrek} alt="Bad Bunny" className="w-5 h-5 inline-block ml-1.5 object-contain" />;
+  }
+  return null;
+};
 
 export default function Leaderboard() {
   const { user, isLoading: userLoading } = useUser();
   const navigate = useNavigate();
   const [users, setUsers] = useState<User[]>([]);
+  const [userPicks, setUserPicks] = useState<Record<string, string>>({});
   const [showGlobal, setShowGlobal] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -39,7 +59,27 @@ export default function Leaderboard() {
       }
     };
 
+    const fetchSuperBowlPicks = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('user_answers')
+          .select('user_id, answer')
+          .eq('prop_bet_id', SUPER_BOWL_WINNER_QUESTION_ID);
+
+        if (error) throw error;
+        
+        const picks: Record<string, string> = {};
+        (data || []).forEach(row => {
+          picks[row.user_id] = row.answer;
+        });
+        setUserPicks(picks);
+      } catch (error) {
+        console.error('Error fetching Super Bowl picks:', error);
+      }
+    };
+
     fetchUsers();
+    fetchSuperBowlPicks();
 
     // Subscribe to realtime updates
     const channel = supabase
@@ -150,9 +190,10 @@ export default function Leaderboard() {
                 </div>
                 
                 <div className="flex-1 min-w-0">
-                  <p className={`font-bold truncate ${isCurrentUser ? 'text-primary' : 'text-foreground'}`}>
-                    {u.name}
-                    {isCurrentUser && <span className="ml-2 text-xs">(You)</span>}
+                  <p className={`font-bold truncate flex items-center ${isCurrentUser ? 'text-primary' : 'text-foreground'}`}>
+                    <span className="truncate">{u.name}</span>
+                    {getTeamIcon(userPicks[u.id])}
+                    {isCurrentUser && <span className="ml-2 text-xs flex-shrink-0">(You)</span>}
                   </p>
                   <p className="text-sm text-muted-foreground truncate">{u.group_name}</p>
                 </div>
