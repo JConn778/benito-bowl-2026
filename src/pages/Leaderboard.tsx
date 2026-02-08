@@ -35,6 +35,7 @@ export default function Leaderboard() {
   const [userPicks, setUserPicks] = useState<Record<string, string>>({});
   const [showGlobal, setShowGlobal] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [submissionsLocked, setSubmissionsLocked] = useState(false);
 
   useEffect(() => {
     if (!userLoading && !user) {
@@ -59,6 +60,21 @@ export default function Leaderboard() {
       }
     };
 
+    const fetchAppSettings = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('app_settings')
+          .select('submissions_locked')
+          .eq('id', 'global')
+          .single();
+
+        if (error) throw error;
+        setSubmissionsLocked(data?.submissions_locked || false);
+      } catch (error) {
+        console.error('Error fetching app settings:', error);
+      }
+    };
+
     const fetchSuperBowlPicks = async () => {
       try {
         const { data, error } = await supabase
@@ -80,6 +96,7 @@ export default function Leaderboard() {
 
     fetchUsers();
     fetchSuperBowlPicks();
+    fetchAppSettings();
 
     // Subscribe to realtime updates
     const channel = supabase
@@ -167,6 +184,15 @@ export default function Leaderboard() {
         </Label>
       </div>
 
+      {/* Hidden Players Banner */}
+      {!submissionsLocked && (
+        <div className="glass-card rounded-xl p-4 mb-6 text-center">
+          <p className="text-foreground font-medium text-sm">
+            🔒 Players will be revealed when broadcast begins, until then read some fun facts or learn some Spanish!
+          </p>
+        </div>
+      )}
+
       {/* Leaderboard List */}
       <div className="space-y-3">
         {filteredUsers.length === 0 ? (
@@ -177,11 +203,12 @@ export default function Leaderboard() {
           filteredUsers.map((u, index) => {
             const rank = index + 1;
             const isCurrentUser = u.id === user?.id;
+            const shouldBlur = !submissionsLocked && !isCurrentUser;
 
             return (
               <div
                 key={u.id}
-                className={`glass-card rounded-xl p-4 flex items-center gap-4 transition-all ${
+                className={`glass-card rounded-xl p-4 flex items-center gap-4 transition-all relative overflow-hidden ${
                   isCurrentUser ? 'ring-2 ring-primary' : ''
                 }`}
               >
@@ -191,16 +218,16 @@ export default function Leaderboard() {
                 
                 <div className="flex-1 min-w-0 flex items-center gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className={`font-bold truncate flex items-center ${isCurrentUser ? 'text-primary' : 'text-foreground'}`}>
+                    <p className={`font-bold truncate flex items-center ${isCurrentUser ? 'text-primary' : 'text-foreground'} ${shouldBlur ? 'blur-sm select-none' : ''}`}>
                       <span className="truncate">{u.name}</span>
                       {isCurrentUser && <span className="ml-2 text-xs flex-shrink-0">(You)</span>}
                     </p>
-                    <p className="text-sm text-muted-foreground truncate">{u.group_name}</p>
+                    <p className={`text-sm text-muted-foreground truncate ${shouldBlur ? 'blur-sm select-none' : ''}`}>{u.group_name}</p>
                   </div>
-                  {getTeamIcon(userPicks[u.id])}
+                  {submissionsLocked && getTeamIcon(userPicks[u.id])}
                 </div>
 
-                <div className="text-right">
+                <div className={`text-right ${shouldBlur ? 'blur-sm select-none' : ''}`}>
                   <p className="text-2xl font-black text-primary">{u.total_score}</p>
                   <p className="text-xs text-muted-foreground">points</p>
                 </div>
