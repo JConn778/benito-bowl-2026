@@ -141,7 +141,7 @@ export default function LearnEspanol() {
       </div>
 
       {/* Progress */}
-      <p className="text-center text-white/70 text-sm mb-4">
+      <p className="text-center text-white text-sm mb-4">
         {seenIndices.length} of {SONG_LYRICS.length} songs discovered
       </p>
 
