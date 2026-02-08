@@ -39,33 +39,18 @@ export default function BettingSlip() {
         
         setPropBets(bets || []);
 
-        // Fetch user's own answers via Edge Function
-        const { data, error: answersError } = await supabase.functions.invoke('get-user-answers', {
-          body: null,
-          method: 'GET',
-          headers: {}
-        });
+        // Fetch user's own answers directly (SELECT is now public)
+        const { data: existingAnswers, error: answersError } = await supabase
+          .from('user_answers')
+          .select('*')
+          .eq('user_id', user.id);
 
-        // Use query params approach instead
-        const response = await fetch(
-          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/get-user-answers?user_id=${user.id}`,
-          {
-            method: 'GET',
-            headers: {
-              'Content-Type': 'application/json',
-              'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-            }
-          }
-        );
-        
-        if (!response.ok) throw new Error('Failed to fetch answers');
-        
-        const answersData = await response.json();
+        if (answersError) throw answersError;
 
-        if (answersData.answers && answersData.answers.length > 0) {
+        if (existingAnswers && existingAnswers.length > 0) {
           setHasSubmitted(true);
           const answersMap: Record<string, string> = {};
-          answersData.answers.forEach((a: { prop_bet_id: string; answer: string }) => {
+          existingAnswers.forEach((a) => {
             answersMap[a.prop_bet_id] = a.answer;
           });
           setAnswers(answersMap);
