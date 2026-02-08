@@ -76,7 +76,7 @@ export default function BettingSlip() {
     return groups;
   }, [propBets]);
 
-  const categoryOrder = ['Pre-Game', 'Commercial', 'First Half', 'Halftime', 'Second Half', 'Post-Game'];
+  const categoryOrder = ['Pre-Game', 'Commercials', 'First Half', 'Halftime (Bad Bunny)', 'Second Half', 'Post-Game'];
   
   const answeredCount = Object.keys(answers).filter(k => answers[k]?.trim()).length;
   const totalQuestions = propBets.length;
