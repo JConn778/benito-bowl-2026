@@ -121,7 +121,7 @@ export default function FunFacts() {
       </div>
 
       {/* Progress indicator */}
-      <p className="text-center text-muted-foreground text-sm mb-4">
+      <p className="text-center text-white text-sm mb-4">
         {seenIndices.length} of {FUN_FACTS.length} facts discovered
       </p>
 
