@@ -129,7 +129,7 @@ export default function FunFacts() {
       <div className="space-y-3">
         <Button
           onClick={handleNextFact}
-          className="w-full py-6 text-lg font-bold rounded-xl"
+          className="w-full py-6 text-lg font-bold rounded-xl text-white"
           style={{ backgroundColor: '#1E3141' }}
         >
           <Sparkles className="w-5 h-5 mr-2" />
