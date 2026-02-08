@@ -7,6 +7,7 @@ import { useUser } from "@/hooks/useUser";
 import Login from "./pages/Login";
 import BettingSlip from "./pages/BettingSlip";
 import Leaderboard from "./pages/Leaderboard";
+import FunFacts from "./pages/FunFacts";
 import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 
@@ -47,6 +48,11 @@ const App = () => (
           <Route path="/leaderboard" element={
             <ProtectedRoute>
               <Leaderboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/fun-facts" element={
+            <ProtectedRoute>
+              <FunFacts />
             </ProtectedRoute>
           } />
           <Route path="/admin" element={<Admin />} />
