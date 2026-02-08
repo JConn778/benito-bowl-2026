@@ -180,7 +180,7 @@ export default function Leaderboard() {
           htmlFor="scope-toggle" 
           className={`font-semibold transition-colors ${showGlobal ? 'text-primary' : 'text-muted-foreground'}`}
         >
-          Global
+          Worldwide
         </Label>
       </div>
 
