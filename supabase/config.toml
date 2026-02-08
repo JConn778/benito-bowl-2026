@@ -1,1 +1,13 @@
 project_id = "wzocqmpgmzxukvtnbliy"
+
+[functions.user-auth]
+verify_jwt = false
+
+[functions.submit-answers]
+verify_jwt = false
+
+[functions.get-user-answers]
+verify_jwt = false
+
+[functions.admin-operations]
+verify_jwt = false

@@ -10,79 +10,56 @@ import bettingSlipBackground from '@/assets/betting-slip-background.png';
 export default function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [passwordInput, setPasswordInput] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
   const [propBets, setPropBets] = useState<PropBet[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [stats, setStats] = useState({ totalUsers: 0, answeredUsers: 0 });
   const [users, setUsers] = useState<User[]>([]);
   const [showPlayers, setShowPlayers] = useState(false);
 
-  const handlePasswordSubmit = (e: React.FormEvent) => {
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (passwordInput === 'DtMF') {
+    
+    // Validate password server-side by attempting to fetch admin data
+    setIsLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('admin-operations', {
+        body: { action: 'get_admin_data' },
+        headers: { 'x-admin-password': passwordInput }
+      });
+
+      if (error || !data) {
+        setPasswordInput('');
+        toast.error('Invalid password');
+        return;
+      }
+
+      // Password validated server-side, store for future requests
+      setAdminPassword(passwordInput);
       setIsAuthenticated(true);
-    } else {
+      
+      setPropBets(data.propBets || []);
+      setStats(data.stats);
+      setUsers(data.users || []);
+
+      // Set current answers
+      const currentAnswers: Record<string, string> = {};
+      (data.propBets || []).forEach((bet: PropBet) => {
+        if (bet.correct_answer) {
+          currentAnswers[bet.id] = bet.correct_answer;
+        }
+      });
+      setAnswers(currentAnswers);
+    } catch (error) {
+      console.error('Auth error:', error);
       setPasswordInput('');
+      toast.error('Authentication failed');
+    } finally {
+      setIsLoading(false);
     }
   };
-
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        // Fetch prop bets
-        const { data: bets, error: betsError } = await supabase
-          .from('prop_bets')
-          .select('*')
-          .order('sort_order');
-
-        if (betsError) throw betsError;
-
-        setPropBets(bets || []);
-
-        // Set current answers
-        const currentAnswers: Record<string, string> = {};
-        (bets || []).forEach(bet => {
-          if (bet.correct_answer) {
-            currentAnswers[bet.id] = bet.correct_answer;
-          }
-        });
-        setAnswers(currentAnswers);
-
-        // Get stats
-        const { count: totalUsers } = await supabase
-          .from('users')
-          .select('*', { count: 'exact', head: true });
-
-        const { data: usersWithAnswers } = await supabase
-          .from('user_answers')
-          .select('user_id')
-          .limit(1000);
-
-        const uniqueUsers = new Set(usersWithAnswers?.map(a => a.user_id) || []);
-
-        setStats({
-          totalUsers: totalUsers || 0,
-          answeredUsers: uniqueUsers.size
-        });
-
-        // Fetch all users for management
-        const { data: allUsers } = await supabase
-          .from('users')
-          .select('*')
-          .order('name');
-        
-        setUsers(allUsers || []);
-      } catch (error) {
-        console.error('Error fetching data:', error);
-        toast.error('Failed to load data');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchData();
-  }, []);
 
   const handleAnswerChange = (betId: string, value: string) => {
     setAnswers(prev => ({ ...prev, [betId]: value }));
@@ -94,17 +71,12 @@ export default function Admin() {
     }
 
     try {
-      // Delete user answers first
-      await supabase
-        .from('user_answers')
-        .delete()
-        .eq('user_id', userId);
+      const { error } = await supabase.functions.invoke('admin-operations', {
+        body: { action: 'delete_user', user_id: userId },
+        headers: { 'x-admin-password': adminPassword }
+      });
 
-      // Delete the user
-      await supabase
-        .from('users')
-        .delete()
-        .eq('id', userId);
+      if (error) throw error;
 
       // Update local state
       setUsers(prev => prev.filter(u => u.id !== userId));
@@ -121,65 +93,24 @@ export default function Admin() {
     setIsSaving(true);
 
     try {
-      // Update correct answers for all prop bets
-      for (const bet of propBets) {
-        const correctAnswer = answers[bet.id];
-        if (correctAnswer !== undefined) {
-          await supabase
-            .from('prop_bets')
-            .update({ correct_answer: correctAnswer || null })
-            .eq('id', bet.id);
-        }
-      }
+      const { error } = await supabase.functions.invoke('admin-operations', {
+        body: { action: 'save_and_grade', answers },
+        headers: { 'x-admin-password': adminPassword }
+      });
 
-      // Grade all user answers
-      const { data: allAnswers, error: answersError } = await supabase
-        .from('user_answers')
-        .select('*');
-
-      if (answersError) throw answersError;
-
-      // Update is_correct for each answer
-      for (const answer of allAnswers || []) {
-        const bet = propBets.find(b => b.id === answer.prop_bet_id);
-        const correctAnswer = answers[answer.prop_bet_id];
-        
-        if (bet && correctAnswer) {
-          const isCorrect = answer.answer.toLowerCase().trim() === correctAnswer.toLowerCase().trim();
-          await supabase
-            .from('user_answers')
-            .update({ is_correct: isCorrect })
-            .eq('id', answer.id);
-        }
-      }
-
-      // Calculate and update scores for each user
-      const { data: users } = await supabase.from('users').select('id');
-
-      for (const user of users || []) {
-        const { data: userAnswers } = await supabase
-          .from('user_answers')
-          .select('is_correct')
-          .eq('user_id', user.id);
-
-        const score = userAnswers?.filter(a => a.is_correct === true).length || 0;
-
-        await supabase
-          .from('users')
-          .update({ total_score: score })
-          .eq('id', user.id);
-      }
+      if (error) throw error;
 
       toast.success('Answers saved and scores updated!');
       
-      // Refresh prop bets to show updated correct answers
-      const { data: updatedBets } = await supabase
-        .from('prop_bets')
-        .select('*')
-        .order('sort_order');
+      // Refresh data
+      const { data } = await supabase.functions.invoke('admin-operations', {
+        body: { action: 'get_admin_data' },
+        headers: { 'x-admin-password': adminPassword }
+      });
 
-      if (updatedBets) {
-        setPropBets(updatedBets);
+      if (data) {
+        setPropBets(data.propBets || []);
+        setUsers(data.users || []);
       }
     } catch (error) {
       console.error('Error saving:', error);
@@ -213,6 +144,7 @@ export default function Admin() {
             onChange={(e) => setPasswordInput(e.target.value)}
             className="bg-input border-accent/30 text-foreground text-center"
             autoFocus
+            disabled={isLoading}
           />
         </form>
       </div>
