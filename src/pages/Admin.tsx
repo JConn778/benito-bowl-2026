@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
-import { PropBet, getOptionsArray } from '@/types/propBets';
+import { PropBet, User, getOptionsArray } from '@/types/propBets';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
-import { CheckCircle, Circle, Save } from 'lucide-react';
+import { CheckCircle, Circle, Save, Trash2, Users } from 'lucide-react';
 
 export default function Admin() {
   const [propBets, setPropBets] = useState<PropBet[]>([]);
@@ -12,7 +12,8 @@ export default function Admin() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [stats, setStats] = useState({ totalUsers: 0, answeredUsers: 0 });
-
+  const [users, setUsers] = useState<User[]>([]);
+  const [showPlayers, setShowPlayers] = useState(false);
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -51,6 +52,14 @@ export default function Admin() {
           totalUsers: totalUsers || 0,
           answeredUsers: uniqueUsers.size
         });
+
+        // Fetch all users for management
+        const { data: allUsers } = await supabase
+          .from('users')
+          .select('*')
+          .order('name');
+        
+        setUsers(allUsers || []);
       } catch (error) {
         console.error('Error fetching data:', error);
         toast.error('Failed to load data');
@@ -64,6 +73,35 @@ export default function Admin() {
 
   const handleAnswerChange = (betId: string, value: string) => {
     setAnswers(prev => ({ ...prev, [betId]: value }));
+  };
+
+  const handleDeleteUser = async (userId: string, userName: string) => {
+    if (!confirm(`Are you sure you want to delete ${userName}? This will remove all their answers.`)) {
+      return;
+    }
+
+    try {
+      // Delete user answers first
+      await supabase
+        .from('user_answers')
+        .delete()
+        .eq('user_id', userId);
+
+      // Delete the user
+      await supabase
+        .from('users')
+        .delete()
+        .eq('id', userId);
+
+      // Update local state
+      setUsers(prev => prev.filter(u => u.id !== userId));
+      setStats(prev => ({ ...prev, totalUsers: prev.totalUsers - 1 }));
+      
+      toast.success(`${userName} has been removed`);
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      toast.error('Failed to delete user');
+    }
   };
 
   const handleSaveAndGrade = async () => {
@@ -174,6 +212,44 @@ export default function Admin() {
           <p className="text-3xl font-black text-accent">{stats.answeredUsers}</p>
           <p className="text-sm text-muted-foreground">Submitted Picks</p>
         </div>
+      </div>
+
+      {/* Manage Players Section */}
+      <div className="glass-card rounded-xl p-4 mb-6">
+        <button
+          onClick={() => setShowPlayers(!showPlayers)}
+          className="w-full flex items-center justify-between text-foreground font-medium"
+        >
+          <span className="flex items-center gap-2">
+            <Users className="w-5 h-5 text-primary" />
+            Manage Players ({users.length})
+          </span>
+          <span className="text-muted-foreground">{showPlayers ? '▲' : '▼'}</span>
+        </button>
+        
+        {showPlayers && (
+          <div className="mt-4 space-y-2 max-h-64 overflow-y-auto">
+            {users.map(user => (
+              <div key={user.id} className="flex items-center justify-between p-3 bg-background/50 rounded-lg">
+                <div>
+                  <p className="text-foreground font-medium">{user.name}</p>
+                  <p className="text-sm text-muted-foreground">{user.group_name} • {user.total_score} pts</p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleDeleteUser(user.id, user.name)}
+                  className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
+            ))}
+            {users.length === 0 && (
+              <p className="text-muted-foreground text-center py-4">No players yet</p>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Progress */}
