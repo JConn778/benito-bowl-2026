@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_settings: {
+        Row: {
+          id: string
+          submissions_locked: boolean
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          submissions_locked?: boolean
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          submissions_locked?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       prop_bets: {
         Row: {
           category: string
