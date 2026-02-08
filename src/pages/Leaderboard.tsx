@@ -153,7 +153,7 @@ export default function Leaderboard() {
 
   const filteredUsers = showGlobal
     ? users
-    : users.filter(u => u.group_name === user?.group_name);
+    : users.filter(u => u.group_name === user?.group_name || !u.group_name);
 
   const getRankIcon = (rank: number) => {
     switch (rank) {
@@ -254,7 +254,7 @@ export default function Leaderboard() {
                       <span className="truncate">{u.name}</span>
                       {isCurrentUser && <span className="ml-2 text-xs flex-shrink-0">(You)</span>}
                     </p>
-                    <p className={`text-sm text-muted-foreground truncate ${shouldBlur ? 'blur-sm select-none' : ''}`}>{u.group_name}</p>
+                    {u.group_name && <p className={`text-sm text-muted-foreground truncate ${shouldBlur ? 'blur-sm select-none' : ''}`}>{u.group_name}</p>}
                   </div>
                   {submissionsLocked && getTeamIcon(userPicks[u.id])}
                 </div>
