@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { useUser } from '@/hooks/useUser';
 import { User } from '@/types/propBets';
-import { Trophy, Medal, Award, ExternalLink } from 'lucide-react';
+import { Trophy, Medal, Award, ExternalLink, Sparkles } from 'lucide-react';
 import bettingSlipBackground from '@/assets/betting-slip-background.png';
 
 export default function Leaderboard() {
@@ -167,8 +167,20 @@ export default function Leaderboard() {
         )}
       </div>
 
-      {/* Results Link */}
+      {/* Fun Facts Button */}
       <div className="mt-6">
+        <Button
+          onClick={() => navigate('/fun-facts')}
+          className="w-full py-3 px-4 rounded-xl text-white font-semibold"
+          style={{ backgroundColor: '#1E3141' }}
+        >
+          <Sparkles className="w-4 h-4 mr-2" />
+          Bad Bunny Fun Facts
+        </Button>
+      </div>
+
+      {/* Results Link */}
+      <div className="mt-3">
         <a
           href="https://www.bovada.lv/sports/football/super-bowl-lx-specials/super-bowl-lx-specials/futures-odd"
           target="_blank"
