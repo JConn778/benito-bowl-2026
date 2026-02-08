@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { useUser } from '@/hooks/useUser';
 import { User } from '@/types/propBets';
-import { Trophy, Medal, Award, ExternalLink, Sparkles } from 'lucide-react';
+import { Trophy, Medal, Award, ExternalLink, Sparkles, Music } from 'lucide-react';
 import bettingSlipBackground from '@/assets/betting-slip-background.png';
 import seahawksLogo from '@/assets/seahawks.svg';
 import patriotsLogo from '@/assets/patriots.svg';
@@ -219,6 +219,18 @@ export default function Leaderboard() {
         >
           <Sparkles className="w-4 h-4 mr-2" />
           Bad Bunny Fun Facts
+        </Button>
+      </div>
+
+      {/* Learn Español Button */}
+      <div className="mt-3">
+        <Button
+          onClick={() => navigate('/learn-espanol')}
+          className="w-full py-3 px-4 rounded-xl text-white font-semibold text-sm"
+          style={{ backgroundColor: '#1E3141' }}
+        >
+          <Music className="w-4 h-4 mr-2" />
+          Learn Español with Conejo Malo!
         </Button>
       </div>
 

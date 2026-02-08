@@ -8,6 +8,7 @@ import Login from "./pages/Login";
 import BettingSlip from "./pages/BettingSlip";
 import Leaderboard from "./pages/Leaderboard";
 import FunFacts from "./pages/FunFacts";
+import LearnEspanol from "./pages/LearnEspanol";
 import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 
@@ -53,6 +54,11 @@ const App = () => (
           <Route path="/fun-facts" element={
             <ProtectedRoute>
               <FunFacts />
+            </ProtectedRoute>
+          } />
+          <Route path="/learn-espanol" element={
+            <ProtectedRoute>
+              <LearnEspanol />
             </ProtectedRoute>
           } />
           <Route path="/admin" element={<Admin />} />
