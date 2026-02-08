@@ -120,7 +120,7 @@ export default function Admin() {
   };
 
   const handleClearAnswer = async (betId: string) => {
-    if (!confirm('Clear this answer? This will reset grading for this question.')) return;
+    if (!confirm('Clear this answer?')) return;
     
     setClearingBetId(betId);
     try {
@@ -157,7 +157,7 @@ export default function Admin() {
   };
 
   const handleClearAllAnswers = async () => {
-    if (!confirm('Clear ALL correct answers? This will reset all grading and scores.')) return;
+    if (!confirm('Clear all answers?')) return;
     
     setIsClearingAll(true);
     try {
@@ -190,7 +190,7 @@ export default function Admin() {
   };
 
   const handleDeleteUser = async (userId: string, userName: string) => {
-    if (!confirm(`Are you sure you want to delete ${userName}? This will remove all their answers.`)) {
+    if (!confirm(`Delete ${userName}?`)) {
       return;
     }
 
