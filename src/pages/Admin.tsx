@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
-import { PropBet, User, getOptionsArray } from '@/types/propBets';
+import { PropBet, User, UserAnswer, getOptionsArray } from '@/types/propBets';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
-import { CheckCircle, Circle, Trash2, Users, Lock, Unlock, Loader2, X } from 'lucide-react';
+import { CheckCircle, Circle, Trash2, Users, Lock, Unlock, Loader2, X, Eye, ChevronDown, ChevronUp } from 'lucide-react';
 import bettingSlipBackground from '@/assets/betting-slip-background.png';
 
 export default function Admin() {
@@ -16,7 +16,10 @@ export default function Admin() {
   const [isLoading, setIsLoading] = useState(false);
   const [stats, setStats] = useState({ totalUsers: 0, answeredUsers: 0 });
   const [users, setUsers] = useState<User[]>([]);
+  const [userAnswers, setUserAnswers] = useState<UserAnswer[]>([]);
   const [showPlayers, setShowPlayers] = useState(false);
+  const [showPlayerAnswers, setShowPlayerAnswers] = useState(false);
+  const [expandedPlayer, setExpandedPlayer] = useState<string | null>(null);
   const [submissionsLocked, setSubmissionsLocked] = useState(false);
   const [isTogglingLock, setIsTogglingLock] = useState(false);
 
@@ -44,6 +47,7 @@ export default function Admin() {
       setPropBets(data.propBets || []);
       setStats(data.stats);
       setUsers(data.users || []);
+      setUserAnswers(data.userAnswers || []);
       setSubmissionsLocked(data.submissionsLocked || false);
 
       // Set current answers
@@ -110,6 +114,7 @@ export default function Admin() {
       });
       if (data) {
         setUsers(data.users || []);
+        setUserAnswers(data.userAnswers || []);
       }
     } catch (error) {
       console.error('Error saving:', error);
@@ -145,6 +150,7 @@ export default function Admin() {
       });
       if (data) {
         setUsers(data.users || []);
+        setUserAnswers(data.userAnswers || []);
       }
       
       toast.success('Answer cleared!');
@@ -178,6 +184,7 @@ export default function Admin() {
       if (data) {
         setPropBets(data.propBets || []);
         setUsers(data.users || []);
+        setUserAnswers(data.userAnswers || []);
       }
       
       toast.success('All answers cleared!');
@@ -220,6 +227,22 @@ export default function Admin() {
     acc[bet.category].push(bet);
     return acc;
   }, {} as Record<string, PropBet[]>);
+
+  // Get answers for a specific user
+  const getPlayerAnswers = (userId: string) => {
+    return userAnswers.filter(a => a.user_id === userId);
+  };
+
+  // Get question text by prop_bet_id
+  const getQuestionText = (propBetId: string) => {
+    const bet = propBets.find(b => b.id === propBetId);
+    return bet ? `${bet.sort_order}. ${bet.question_text}` : 'Unknown question';
+  };
+
+  // Get users who have submitted answers
+  const usersWithSubmissions = users.filter(user => 
+    userAnswers.some(a => a.user_id === user.id)
+  );
 
   const answeredQuestions = Object.values(answers).filter(a => a?.trim()).length;
 
@@ -348,7 +371,94 @@ export default function Admin() {
           <div>
             <span className="text-foreground font-medium">Answers Set</span>
             <span className="text-primary font-bold ml-2">{answeredQuestions}/{propBets.length}</span>
+      </div>
+
+      {/* View Player Answers Section */}
+      <div className="glass-card rounded-xl p-4 mb-6">
+        <button
+          onClick={() => setShowPlayerAnswers(!showPlayerAnswers)}
+          className="w-full flex items-center justify-between text-foreground font-medium"
+        >
+          <span className="flex items-center gap-2">
+            <Eye className="w-5 h-5 text-accent" />
+            View Player Answers ({usersWithSubmissions.length} submitted)
+          </span>
+          <span className="text-muted-foreground">{showPlayerAnswers ? '▲' : '▼'}</span>
+        </button>
+        
+        {showPlayerAnswers && (
+          <div className="mt-4 space-y-2 max-h-96 overflow-y-auto">
+            {usersWithSubmissions.length === 0 ? (
+              <p className="text-muted-foreground text-center py-4">No submissions yet</p>
+            ) : (
+              usersWithSubmissions.map(user => {
+                const playerAnswers = getPlayerAnswers(user.id);
+                const isExpanded = expandedPlayer === user.id;
+                
+                return (
+                  <div key={user.id} className="bg-background/50 rounded-lg overflow-hidden">
+                    <button
+                      onClick={() => setExpandedPlayer(isExpanded ? null : user.id)}
+                      className="w-full flex items-center justify-between p-3 hover:bg-background/70 transition-colors"
+                    >
+                      <div className="text-left">
+                        <p className="text-foreground font-medium">{user.name}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {user.group_name} • {playerAnswers.length} answers • {user.total_score} pts
+                        </p>
+                      </div>
+                      {isExpanded ? (
+                        <ChevronUp className="w-5 h-5 text-muted-foreground" />
+                      ) : (
+                        <ChevronDown className="w-5 h-5 text-muted-foreground" />
+                      )}
+                    </button>
+                    
+                    {isExpanded && (
+                      <div className="px-3 pb-3 space-y-2">
+                        {playerAnswers
+                          .sort((a, b) => {
+                            const betA = propBets.find(p => p.id === a.prop_bet_id);
+                            const betB = propBets.find(p => p.id === b.prop_bet_id);
+                            return (betA?.sort_order || 0) - (betB?.sort_order || 0);
+                          })
+                          .map(answer => {
+                            const bet = propBets.find(b => b.id === answer.prop_bet_id);
+                            return (
+                              <div 
+                                key={answer.id} 
+                                className={`p-2 rounded text-sm ${
+                                  answer.is_correct === true 
+                                    ? 'bg-primary/20 border border-primary/30' 
+                                    : answer.is_correct === false 
+                                    ? 'bg-destructive/20 border border-destructive/30'
+                                    : 'bg-muted/30'
+                                }`}
+                              >
+                                <p className="text-muted-foreground text-xs mb-1">
+                                  {bet?.sort_order}. {bet?.question_text?.substring(0, 60)}...
+                                </p>
+                                <p className="text-foreground font-medium flex items-center gap-2">
+                                  {answer.answer}
+                                  {answer.is_correct === true && (
+                                    <CheckCircle className="w-4 h-4 text-primary" />
+                                  )}
+                                  {answer.is_correct === false && (
+                                    <X className="w-4 h-4 text-destructive" />
+                                  )}
+                                </p>
+                              </div>
+                            );
+                          })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
           </div>
+        )}
+      </div>
           {answeredQuestions > 0 && (
             <Button
               variant="ghost"
