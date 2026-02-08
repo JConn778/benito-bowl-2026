@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
     }
 
     // Validate group name
-    const validGroups = ['Hyde Fam', 'ALL FRIENDS group chat', 'Kjar Fam', 'Lara'];
+    const validGroups = ['Hyde Fam', 'ALL FRIENDS group chat', 'Kjar Fam', 'Lara/Other'];
     if (!validGroups.includes(group_name)) {
       return new Response(
         JSON.stringify({ error: 'Invalid group name' }),
