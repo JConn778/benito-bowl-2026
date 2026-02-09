@@ -263,7 +263,7 @@ export default function Leaderboard() {
                   {submissionsLocked && getTeamIcon(userPicks[u.id])}
                 </div>
 
-                <div className={`text-right ${shouldBlur ? 'blur-sm select-none' : ''}`}>
+                <div className="text-right">
                   <p className="text-2xl font-black text-primary">{u.total_score}</p>
                   <p className="text-xs text-muted-foreground">points</p>
                 </div>
