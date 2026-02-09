@@ -242,7 +242,8 @@ export default function Leaderboard() {
             return (
               <div
                 key={u.id}
-                className={`glass-card rounded-xl p-4 flex items-center gap-4 transition-all relative overflow-hidden ${
+                onClick={() => navigate(`/player/${u.id}`)}
+                className={`glass-card rounded-xl p-4 flex items-center gap-4 transition-all relative overflow-hidden cursor-pointer hover:bg-accent/10 ${
                   isCurrentUser ? 'ring-2 ring-primary' : ''
                 }`}
               >
