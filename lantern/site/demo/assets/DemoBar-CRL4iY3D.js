@@ -1,0 +1,21 @@
+import{c as o,r,d as s,j as e,X as m,L as b,a as p,D as g}from"./index-fQYU_nXl.js";/**
+ * @license lucide-react v0.462.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const u=o("Flag",[["path",{d:"M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z",key:"i9b6wo"}],["line",{x1:"4",x2:"4",y1:"22",y2:"15",key:"1cm3nv"}]]);/**
+ * @license lucide-react v0.462.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const y=o("RotateCcw",[["path",{d:"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8",key:"1357e3"}],["path",{d:"M3 3v5h5",key:"1xhq8a"}]]);/**
+ * @license lucide-react v0.462.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const w=o("Settings2",[["path",{d:"M20 7h-9",key:"3s1dr2"}],["path",{d:"M14 17H5",key:"gfn3mx"}],["circle",{cx:"17",cy:"17",r:"3",key:"18b49y"}],["circle",{cx:"7",cy:"7",r:"3",key:"dfmy0x"}]]);/**
+ * @license lucide-react v0.462.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const f=o("Shield",[["path",{d:"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",key:"oel41y"}]]);function j(){const[i,c]=r.useState(!1),[,d]=r.useState(0);r.useEffect(()=>{const a=()=>d(x=>x+1);return window.addEventListener("benito-demo-change",a),()=>window.removeEventListener("benito-demo-change",a)},[]);const l=a=>{window.location.hash=a,window.location.reload()},n=s.isLocked(),h=s.isGraded(),t="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C1A378]";return e.jsx("div",{className:`fixed z-50 ${i?"right-3":"right-0"}`,style:{top:"45%"},children:i?e.jsxs("div",{role:"dialog","aria-label":"Demo host controls",className:"w-[17rem] rounded-xl border border-[#C1A378]/50 bg-[#14212c]/95 backdrop-blur p-3 shadow-2xl text-[#F2EADF]",children:[e.jsxs("div",{className:"flex items-start justify-between gap-2 mb-2",children:[e.jsxs("p",{className:"text-xs leading-snug opacity-90",children:[e.jsx("strong",{className:"block text-sm text-[#E9C989]",children:"Demo mode"}),"Sample players, no server. Join as a guest, then play host:"]}),e.jsx("button",{type:"button",onClick:()=>c(!1),"aria-label":"Close host controls",className:"p-1 rounded hover:bg-white/10",children:e.jsx(m,{className:"w-4 h-4"})})]}),e.jsxs("div",{className:"space-y-1.5",children:[e.jsxs("button",{type:"button",className:`${t} bg-white/10 hover:bg-white/15`,onClick:()=>{s.setLocked(!n),l("#/leaderboard")},children:[n?e.jsx(b,{className:"w-4 h-4"}):e.jsx(p,{className:"w-4 h-4"}),n?"Reopen picks":"1. Kick off (lock picks)"]}),e.jsxs("button",{type:"button",className:`${t} bg-[#C1A378] text-[#14212c] hover:bg-[#d4b88c]`,onClick:()=>{s.gradeWithSampleKey(),l("#/leaderboard")},children:[e.jsx(u,{className:"w-4 h-4"}),h?"Re-grade with sample answers":"2. Final whistle (grade)"]}),e.jsxs("a",{href:"#/admin",className:`${t} bg-white/10 hover:bg-white/15`,onClick:()=>c(!1),children:[e.jsx(f,{className:"w-4 h-4"}),"Host panel ",e.jsxs("span",{className:"ml-auto text-xs opacity-80",children:["password: ",g]})]}),e.jsxs("button",{type:"button",className:`${t} hover:bg-white/10 opacity-90`,onClick:()=>{s.reset();try{localStorage.removeItem("sb60_user"),localStorage.removeItem("badBunnySeenFacts")}catch{}l("#/")},children:[e.jsx(y,{className:"w-4 h-4"}),"Reset demo"]})]})]}):e.jsxs("button",{type:"button",onClick:()=>c(!0),"aria-label":"Open demo host controls",className:"flex flex-col items-center gap-1 rounded-l-lg border border-r-0 border-[#C1A378]/60 bg-[#14212c]/90 backdrop-blur px-1.5 py-2.5 text-[11px] font-semibold text-[#E9C989] shadow-xl hover:bg-[#1c2d3b]",children:[e.jsx(w,{className:"w-4 h-4","aria-hidden":"true"}),e.jsx("span",{style:{writingMode:"vertical-rl"},children:"Host"})]})})}export{j as default};

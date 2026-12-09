@@ -118,7 +118,8 @@
   .pill-option-selected {
     background-color: #C1A378;
     border-color: #C1A378;
-    @apply text-white font-semibold;
+    color: #14212c; /* dark text on gold for readable contrast */
+    @apply font-semibold;
   }
   
   /* Category header styling - Deep Navy box spanning full width */

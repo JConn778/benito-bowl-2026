@@ -1,9 +1,11 @@
+import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, HashRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useUser } from "@/hooks/useUser";
+import { LoadingScreen } from "@/components/AppScreen";
 import Login from "./pages/Login";
 import BettingSlip from "./pages/BettingSlip";
 import Leaderboard from "./pages/Leaderboard";
@@ -15,22 +17,19 @@ import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
+// The static showcase build (lantern/) sets VITE_DEMO=true: it runs on an
+// in-memory demo backend and uses hash routing so it works from any sub-path.
+const IS_DEMO = import.meta.env.VITE_DEMO === "true";
+const Router = IS_DEMO ? HashRouter : BrowserRouter;
+const DemoBar = IS_DEMO ? lazy(() => import("./demo/DemoBar")) : null;
+
 // Protected route wrapper
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useUser();
-  
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-foreground text-xl">Loading...</div>
-      </div>
-    );
-  }
-  
-  if (!user) {
-    return <Navigate to="/" replace />;
-  }
-  
+
+  if (isLoading) return <LoadingScreen />;
+  if (!user) return <Navigate to="/" replace />;
+
   return <>{children}</>;
 }
 
@@ -38,8 +37,8 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
-      <Sonner />
-      <BrowserRouter>
+      <Sonner position="top-center" />
+      <Router>
         <Routes>
           <Route path="/" element={<Login />} />
           <Route path="/betting-slip" element={
@@ -47,11 +46,8 @@ const App = () => (
               <BettingSlip />
             </ProtectedRoute>
           } />
-          <Route path="/leaderboard" element={
-            <ProtectedRoute>
-              <Leaderboard />
-            </ProtectedRoute>
-          } />
+          {/* Leaderboard is viewable without joining (e.g. after picks lock) */}
+          <Route path="/leaderboard" element={<Leaderboard />} />
           <Route path="/fun-facts" element={
             <ProtectedRoute>
               <FunFacts />
@@ -62,16 +58,17 @@ const App = () => (
               <LearnEspanol />
             </ProtectedRoute>
           } />
-          <Route path="/player/:userId" element={
-            <ProtectedRoute>
-              <PlayerPicks />
-            </ProtectedRoute>
-          } />
+          <Route path="/player/:userId" element={<PlayerPicks />} />
           <Route path="/admin" element={<Admin />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
-      </BrowserRouter>
+        {DemoBar && (
+          <Suspense fallback={null}>
+            <DemoBar />
+          </Suspense>
+        )}
+      </Router>
     </TooltipProvider>
   </QueryClientProvider>
 );

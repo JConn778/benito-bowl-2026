@@ -12,28 +12,23 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { name, group_name } = await req.json();
+    const body = await req.json();
+    // Collapse runs of whitespace so "Office  Pool" and "Office Pool" are one group
+    const name = String(body?.name ?? '').replace(/\s+/g, ' ').trim();
+    const group_name = String(body?.group_name ?? '').replace(/\s+/g, ' ').trim();
 
-    if (!name?.trim() || !group_name?.trim()) {
+    if (!name || !group_name) {
       return new Response(
         JSON.stringify({ error: 'Name and group are required' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // Validate group name
-    const validGroups = ['Hyde Fam', 'ALL FRIENDS group chat', 'Kjar Fam', 'Lara/Other'];
-    if (!validGroups.includes(group_name)) {
+    // Groups are created by players, so any name is allowed within limits
+    // (the UI caps both at 40; names allow 100 so existing players can sign back in).
+    if (name.length > 100 || group_name.length > 40) {
       return new Response(
-        JSON.stringify({ error: 'Invalid group name' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // Validate name length
-    if (name.trim().length > 100) {
-      return new Response(
-        JSON.stringify({ error: 'Name too long' }),
+        JSON.stringify({ error: 'Name or group is too long' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -47,9 +42,9 @@ Deno.serve(async (req) => {
     const { data: existingUser, error: fetchError } = await supabase
       .from('users')
       .select('*')
-      .eq('name', name.trim())
+      .eq('name', name)
       .eq('group_name', group_name)
-      .single();
+      .maybeSingle();
 
     if (fetchError && fetchError.code !== 'PGRST116') {
       throw fetchError;
@@ -66,7 +61,7 @@ Deno.serve(async (req) => {
     // Create new user
     const { data: newUser, error: insertError } = await supabase
       .from('users')
-      .insert({ name: name.trim(), group_name })
+      .insert({ name, group_name })
       .select()
       .single();
 

@@ -6,7 +6,12 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const ADMIN_EMAIL = 'jconnorhyde@gmail.com';
+// Optional: set ADMIN_NOTIFY_EMAIL (and RESEND_API_KEY) to get an email when
+// someone submits picks for the first time.
+const ADMIN_EMAIL = Deno.env.get('ADMIN_NOTIFY_EMAIL');
+
+const escapeHtml = (v: unknown) =>
+  String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -42,6 +47,19 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Enforce the kickoff lock server-side, not just in the UI
+    const { data: settings } = await supabase
+      .from('app_settings')
+      .select('submissions_locked')
+      .eq('id', 'global')
+      .single();
+    if (settings?.submissions_locked) {
+      return new Response(
+        JSON.stringify({ error: 'Submissions are locked' }),
+        { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     // Check if this is the user's first submission
     const { data: existingAnswers } = await supabase
       .from('user_answers')
@@ -69,17 +87,17 @@ Deno.serve(async (req) => {
     if (isFirstSubmission) {
       try {
         const resendKey = Deno.env.get('RESEND_API_KEY');
-        if (resendKey) {
+        if (resendKey && ADMIN_EMAIL) {
           const resend = new Resend(resendKey);
           await resend.emails.send({
             from: 'Benito Bowl <onboarding@resend.dev>',
             to: [ADMIN_EMAIL],
-            subject: `🏈 Picks Submitted: ${user.name}`,
+            subject: `🏈 Picks Submitted: ${String(user.name).slice(0, 60)}`,
             html: `
               <h2>Player Submitted Picks!</h2>
-              <p><strong>Name:</strong> ${user.name}</p>
-              <p><strong>Group:</strong> ${user.group_name}</p>
-              <p><strong>Time:</strong> ${new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })}</p>
+              <p><strong>Name:</strong> ${escapeHtml(user.name)}</p>
+              <p><strong>Group:</strong> ${escapeHtml(user.group_name)}</p>
+              <p><strong>Time:</strong> ${new Date().toUTCString()}</p>
             `,
           });
         }

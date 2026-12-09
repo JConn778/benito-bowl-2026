@@ -28,7 +28,7 @@
 ## Screens
 
 ### Screen 1 — Player Login
-- Simple form: **Player Name** (text input) + **Group** (dropdown with "Hyde Fam", "ALL FRIENDS group chat", "Kjar Fam")
+- Simple form: **Player Name** (text input) + **Group** (join an existing group or create a new one, e.g. "Office Pool")
 - Creates user record in database, stores session locally
 - Big gold "Let's Go!" button
 

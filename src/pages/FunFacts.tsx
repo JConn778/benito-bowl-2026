@@ -4,12 +4,12 @@ import { Button } from '@/components/ui/button';
 import { useUser } from '@/hooks/useUser';
 import { ArrowLeft, Sparkles } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import bettingSlipBackground from '@/assets/betting-slip-background.png';
+import { AppScreen, LoadingScreen } from '@/components/AppScreen';
 
 const FUN_FACTS = [
   "Before the global tours, Benito was balancing life as a student and a grocery bagger at Econo; Bad Bunny actually found out the music was blowing up while still bagging groceries for neighbors in Puerto Rico!",
   "The \"Bad Bunny\" persona was born from a hilarious childhood memory where Benito was forced to wear a white rabbit costume to school and looked absolutely miserable in the photo.",
-  "In a historic milestone just last week, Bad Bunny became the first artist in the 68-year history of the Grammy Awards to win Album of the Year for an all-Spanish language record with the masterpiece Debí Tirar Más Fotos.",
+  "At the 2026 Grammys, Bad Bunny became the first artist in the 68-year history of the Grammy Awards to win Album of the Year for an all-Spanish language record with the masterpiece Debí Tirar Más Fotos.",
   "Proving Benito is a true artist, Bad Bunny didn't just study music—the singer actually majored in Audiovisual Communication at the University of Puerto Rico at Arecibo to understand the technical side of the industry.",
   "The very first performance for Benito wasn't at a club or a stadium, but in a church choir; Bad Bunny sang there until age 13 before deciding to pivot into the trap and reggaeton world.",
   "Bad Bunny made history in 2023 by pulling \"double duty\" as both the host and the musical guest for the same episode, becoming one of the few Latin artists to ever lead the show in both roles!",
@@ -46,9 +46,14 @@ export default function FunFacts() {
   }, [user, userLoading, navigate]);
 
   useEffect(() => {
-    // Load seen facts from localStorage
-    const stored = localStorage.getItem(STORAGE_KEY);
-    const seen: number[] = stored ? JSON.parse(stored) : [];
+    // Load seen facts from localStorage (may be unavailable or corrupt)
+    let seen: number[] = [];
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      if (Array.isArray(parsed)) seen = parsed.filter((n) => Number.isInteger(n) && n >= 0 && n < FUN_FACTS.length);
+    } catch {
+      seen = [];
+    }
     setSeenIndices(seen);
     
     // Get next unseen fact
@@ -74,7 +79,7 @@ export default function FunFacts() {
       
       unseenIndices = FUN_FACTS.map((_, i) => i);
       seen = [];
-      localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
+      try { localStorage.setItem(STORAGE_KEY, '[]'); } catch { /* storage unavailable */ }
       setSeenIndices([]);
     }
     
@@ -84,7 +89,7 @@ export default function FunFacts() {
     
     // Mark as seen
     const newSeen = [...seen, randomIndex];
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newSeen));
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(newSeen)); } catch { /* storage unavailable */ }
     setSeenIndices(newSeen);
   };
 
@@ -92,21 +97,12 @@ export default function FunFacts() {
     showNextFact(seenIndices);
   };
 
-  if (userLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-foreground text-xl">Loading...</div>
-      </div>
-    );
-  }
+  if (userLoading) return <LoadingScreen />;
 
   return (
-    <div 
-      className="min-h-screen p-4 bg-cover bg-center bg-fixed"
-      style={{ backgroundImage: `url(${bettingSlipBackground})` }}
-    >
+    <AppScreen className="p-4">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <header className="flex items-center justify-between mb-6 gap-2">
         <h1 className="text-2xl font-bold text-white flex items-center gap-2">
           <Sparkles className="w-6 h-6 text-primary" />
           Bad Bunny Fun Facts
@@ -120,14 +116,14 @@ export default function FunFacts() {
           <ArrowLeft className="w-4 h-4 mr-1" />
           Leaderboard
         </Button>
-      </div>
+      </header>
 
       {/* Fun Fact Card */}
       <div 
         className="rounded-xl p-6 mb-6 shadow-2xl"
         style={{ backgroundColor: '#1E3141' }}
       >
-        <p className="text-white text-lg leading-relaxed">
+        <p className="text-white text-lg leading-relaxed" aria-live="polite">
           {currentFact}
         </p>
       </div>
@@ -146,6 +142,6 @@ export default function FunFacts() {
         <Sparkles className="w-5 h-5 mr-2" />
         Another Fun Fact!
       </Button>
-    </div>
+    </AppScreen>
   );
 }

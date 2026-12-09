@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ChevronLeft, Sparkles, Music } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useUser } from '@/hooks/useUser';
-import bettingSlipBackground from '@/assets/betting-slip-background.png';
+import { AppScreen } from '@/components/AppScreen';
 
 interface SongLyric {
   song: string;
@@ -101,12 +101,9 @@ export default function LearnEspanol() {
   };
 
   return (
-    <div 
-      className="min-h-screen p-4 bg-cover bg-center bg-fixed"
-      style={{ backgroundImage: `url(${bettingSlipBackground})` }}
-    >
+    <AppScreen className="p-4">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <header className="flex items-center justify-between mb-6 gap-2">
         <h1 className="text-xl font-bold text-white">Learn Español 🐰</h1>
         <Button
           size="sm"
@@ -117,7 +114,7 @@ export default function LearnEspanol() {
           <ChevronLeft className="w-4 h-4 mr-1" />
           Leaderboard
         </Button>
-      </div>
+      </header>
 
       {/* Song Card */}
       <div className="glass-card rounded-xl p-6 mb-4">
@@ -138,7 +135,7 @@ export default function LearnEspanol() {
         <div className="border-t border-border pt-4">
           <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2">English</p>
           {showTranslation ? (
-            <p className="text-foreground text-lg leading-relaxed">
+            <p className="text-foreground text-lg leading-relaxed" aria-live="polite">
               "{currentLyric.english}"
             </p>
           ) : (
@@ -167,6 +164,6 @@ export default function LearnEspanol() {
         <Sparkles className="w-5 h-5 mr-2" />
         Another Song!
       </Button>
-    </div>
+    </AppScreen>
   );
 }
