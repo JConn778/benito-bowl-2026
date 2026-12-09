@@ -1,30 +1,28 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { useUser } from '@/hooks/useUser';
-import { User } from '@/types/propBets';
-import { Trophy, Medal, Award, ExternalLink, Sparkles, Music } from 'lucide-react';
-import bettingSlipBackground from '@/assets/betting-slip-background.png';
+import { User, findWinnerQuestion, rankWithTies } from '@/types/propBets';
+import { Trophy, Medal, Award, Sparkles, Music, ChevronRight } from 'lucide-react';
+import { AppScreen, ErrorScreen, LoadingScreen } from '@/components/AppScreen';
 import seahawksLogo from '@/assets/seahawks.svg';
 import patriotsLogo from '@/assets/patriots.svg';
 import badBunnyShrek from '@/assets/bad-bunny-shrek.png';
 
-const SUPER_BOWL_WINNER_QUESTION_ID = 'fff25da1-74d4-4381-90f7-35d06ff97726';
+const navyButton = { backgroundColor: '#1E3141' };
 
 const getTeamIcon = (answer: string | undefined) => {
   if (!answer) return null;
-  
-  const normalizedAnswer = answer.toLowerCase().trim();
-  if (normalizedAnswer.includes('seahawk')) {
-    return <img src={seahawksLogo} alt="Seahawks" className="w-10 h-10 object-contain" />;
-  } else if (normalizedAnswer.includes('patriot')) {
-    return <img src={patriotsLogo} alt="Patriots" className="w-10 h-10 object-contain" />;
-  } else if (normalizedAnswer.includes('bad bunny') || normalizedAnswer.includes('bunny')) {
-    return <img src={badBunnyShrek} alt="Bad Bunny" className="w-10 h-10 object-contain" />;
-  }
+  const a = answer.toLowerCase().trim();
+  const img = (src: string, alt: string) => (
+    <img src={src} alt={`Picked ${alt}`} title={`Picked ${alt}`} className="w-10 h-10 object-contain" />
+  );
+  if (a.includes('seahawk')) return img(seahawksLogo, 'Seahawks');
+  if (a.includes('patriot')) return img(patriotsLogo, 'Patriots');
+  if (a.includes('bunny')) return img(badBunnyShrek, 'Bad Bunny');
   return null;
 };
 
@@ -33,285 +31,249 @@ export default function Leaderboard() {
   const navigate = useNavigate();
   const [users, setUsers] = useState<User[]>([]);
   const [userPicks, setUserPicks] = useState<Record<string, string>>({});
-  const [showGlobal, setShowGlobal] = useState(false);
+  const [showGlobal, setShowGlobal] = useState(!user);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [submissionsLocked, setSubmissionsLocked] = useState(false);
   const [hasSubmittedPicks, setHasSubmittedPicks] = useState<boolean | null>(null);
 
-  // Check if user has submitted picks
+  // Players who joined but haven't submitted are sent back to finish their slip
   useEffect(() => {
-    const checkUserPicks = async () => {
-      if (!user) return;
-      
-      try {
-        const { count, error } = await supabase
-          .from('user_answers')
-          .select('*', { count: 'exact', head: true })
-          .eq('user_id', user.id);
-
-        if (error) throw error;
-        setHasSubmittedPicks((count || 0) > 0);
-      } catch (error) {
-        console.error('Error checking user picks:', error);
-        setHasSubmittedPicks(false);
-      }
-    };
-
-    if (user) {
-      checkUserPicks();
-    }
+    if (!user) return;
+    supabase
+      .from('user_answers')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .then(({ count, error }) => setHasSubmittedPicks(error ? true : (count || 0) > 0));
   }, [user]);
 
-  // Redirect to betting slip if user hasn't submitted picks
   useEffect(() => {
-    if (hasSubmittedPicks === false) {
+    if (hasSubmittedPicks === false && !submissionsLocked && !isLoading) {
       navigate('/betting-slip');
     }
-  }, [hasSubmittedPicks, navigate]);
+  }, [hasSubmittedPicks, submissionsLocked, isLoading, navigate]);
 
   useEffect(() => {
-    if (!userLoading && !user) {
-      navigate('/');
-    }
-  }, [user, userLoading, navigate]);
+    if (!userLoading && !user) setShowGlobal(true);
+  }, [user, userLoading]);
 
-  useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('users')
-          .select('*')
-          .order('total_score', { ascending: false });
+  const loadAll = async () => {
+    setLoadError(false);
+    try {
+      const [usersRes, settingsRes, betsRes] = await Promise.all([
+        supabase.from('users').select('*').order('total_score', { ascending: false }),
+        supabase.from('app_settings').select('submissions_locked').eq('id', 'global').single(),
+        supabase.from('prop_bets').select('id, question_text'),
+      ]);
+      if (usersRes.error) throw usersRes.error;
+      setUsers(usersRes.data || []);
+      setSubmissionsLocked(settingsRes.data?.submissions_locked || false);
 
-        if (error) throw error;
-        setUsers(data || []);
-      } catch (error) {
-        console.error('Error fetching leaderboard:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    const fetchAppSettings = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('app_settings')
-          .select('submissions_locked')
-          .eq('id', 'global')
-          .single();
-
-        if (error) throw error;
-        setSubmissionsLocked(data?.submissions_locked || false);
-      } catch (error) {
-        console.error('Error fetching app settings:', error);
-      }
-    };
-
-    const fetchSuperBowlPicks = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('user_answers')
-          .select('user_id, answer')
-          .eq('prop_bet_id', SUPER_BOWL_WINNER_QUESTION_ID);
-
-        if (error) throw error;
-        
+      const winnerQ = findWinnerQuestion(betsRes.data || []);
+      if (winnerQ) {
+        const { data } = await supabase.from('user_answers').select('user_id, answer').eq('prop_bet_id', winnerQ.id);
         const picks: Record<string, string> = {};
         (data || []).forEach(row => {
           picks[row.user_id] = row.answer;
         });
         setUserPicks(picks);
-      } catch (error) {
-        console.error('Error fetching Super Bowl picks:', error);
       }
+    } catch (error) {
+      console.error('Error fetching leaderboard:', error);
+      setLoadError(true);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAll();
+
+    const refreshUsers = async () => {
+      const { data } = await supabase.from('users').select('*').order('total_score', { ascending: false });
+      if (data) setUsers(data);
     };
 
-    fetchUsers();
-    fetchSuperBowlPicks();
-    fetchAppSettings();
-
-    // Subscribe to realtime updates
+    // Live scores: the admin grading updates users.total_score
     const channel = supabase
       .channel('leaderboard')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'users'
-        },
-        () => {
-          fetchUsers();
-        }
-      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, refreshUsers)
       .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const filteredUsers = showGlobal
-    ? users
-    : users.filter(u => u.group_name === user?.group_name || !u.group_name);
+  const filteredUsers = useMemo(
+    () => (showGlobal || !user ? users : users.filter(u => u.group_name === user.group_name || !u.group_name)),
+    [showGlobal, users, user],
+  );
+  const ranks = useMemo(() => rankWithTies(filteredUsers.map(u => u.total_score)), [filteredUsers]);
+
+  const anyScored = users.some(u => u.total_score > 0);
 
   const getRankIcon = (rank: number) => {
+    // Before any answers are graded everyone is tied, so skip the trophies
+    if (!anyScored) return <span className="w-6 text-center text-muted-foreground" aria-label="Not ranked yet">–</span>;
     switch (rank) {
       case 1:
-        return <Trophy className="w-6 h-6 text-primary" />;
+        return <Trophy className="w-6 h-6 text-primary" aria-label="1st place" />;
       case 2:
-        return <Medal className="w-6 h-6 text-muted-foreground" />;
+        return <Medal className="w-6 h-6 text-muted-foreground" aria-label="2nd place" />;
       case 3:
-        return <Award className="w-6 h-6 text-secondary" />;
+        return <Award className="w-6 h-6 text-secondary" aria-label="3rd place" />;
       default:
-        return <span className="w-6 text-center text-muted-foreground font-bold">{rank}</span>;
+        return <span className="w-6 text-center text-muted-foreground font-bold" aria-label={`Rank ${rank}`}>{rank}</span>;
     }
   };
 
-  if (userLoading || isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-foreground text-xl">Loading...</div>
-      </div>
-    );
-  }
+  if (userLoading || isLoading) return <LoadingScreen label="Loading leaderboard…" />;
+  if (loadError) return <ErrorScreen message="Couldn't load the leaderboard." onRetry={loadAll} />;
 
   return (
-    <div 
-      className="min-h-screen p-4 bg-cover bg-center bg-fixed"
-      style={{ backgroundImage: `url(${bettingSlipBackground})` }}
-    >
+    <AppScreen className="p-4">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <header className="flex items-center justify-between mb-6 gap-2">
         <h1 className="text-2xl font-bold text-white">Leaderboard</h1>
-        {!submissionsLocked && (
-          <Button
-            size="sm"
-            onClick={() => navigate('/betting-slip')}
-            className="text-white rounded-lg"
-            style={{ backgroundColor: '#1E3141' }}
-          >
+        {user && !submissionsLocked && (
+          <Button size="sm" onClick={() => navigate('/betting-slip')} className="text-white rounded-lg" style={navyButton}>
             Edit Picks
           </Button>
         )}
-      </div>
+        {!user && !submissionsLocked && (
+          <Button size="sm" onClick={() => navigate('/')} className="text-white rounded-lg" style={navyButton}>
+            Join the game
+          </Button>
+        )}
+      </header>
 
-      {/* Toggle */}
-      <div className="glass-card rounded-xl p-4 mb-6 flex items-center justify-center gap-4">
-        <Label 
-          htmlFor="scope-toggle" 
-          className={`font-semibold transition-colors ${!showGlobal ? 'text-primary' : 'text-muted-foreground'}`}
-        >
-          {user?.group_name || 'My Group'}
-        </Label>
-        <Switch
-          id="scope-toggle"
-          checked={showGlobal}
-          onCheckedChange={setShowGlobal}
-          className="data-[state=checked]:bg-accent data-[state=unchecked]:bg-primary"
-        />
-        <Label 
-          htmlFor="scope-toggle" 
-          className={`font-semibold transition-colors ${showGlobal ? 'text-primary' : 'text-muted-foreground'}`}
-        >
-          Worldwide
-        </Label>
-      </div>
+      {/* Group / everyone toggle */}
+      {user && (
+        <div className="glass-card rounded-xl p-4 mb-6 flex items-center justify-center gap-4">
+          <Label
+            htmlFor="scope-toggle"
+            className={`font-semibold transition-colors truncate ${!showGlobal ? 'text-primary' : 'text-muted-foreground'}`}
+          >
+            {user.group_name || 'My Group'}
+          </Label>
+          <Switch
+            id="scope-toggle"
+            checked={showGlobal}
+            onCheckedChange={setShowGlobal}
+            aria-label={showGlobal ? 'Showing everyone' : `Showing ${user.group_name}`}
+            className="data-[state=checked]:bg-accent data-[state=unchecked]:bg-primary flex-shrink-0"
+          />
+          <Label
+            htmlFor="scope-toggle"
+            className={`font-semibold transition-colors ${showGlobal ? 'text-primary' : 'text-muted-foreground'}`}
+          >
+            Everyone
+          </Label>
+        </div>
+      )}
 
-      {/* Hidden Players Banner */}
       {!submissionsLocked && (
         <div className="glass-card rounded-xl p-4 mb-6 text-center">
           <p className="text-foreground font-medium text-sm">
-            🔒 Players will be revealed when broadcast begins, until then read a bunch of Bad Bunny fun facts or learn some Bad Bunny Spanish!
+            🔒 Other players stay hidden until kickoff. Meanwhile, read some Bad Bunny fun facts or learn a little
+            Spanish!
           </p>
         </div>
       )}
 
       {/* Leaderboard List */}
-      <div className="space-y-3">
+      <ol className="space-y-3" aria-label="Players ranked by points">
         {filteredUsers.length === 0 ? (
-          <div className="glass-card rounded-xl p-6 text-center text-muted-foreground">
-            No players yet in this group
-          </div>
+          <li className="glass-card rounded-xl p-6 text-center text-muted-foreground">
+            No players yet. Share the link to get your party in!
+          </li>
         ) : (
           filteredUsers.map((u, index) => {
-            const rank = index + 1;
+            const rank = ranks[index];
             const isCurrentUser = u.id === user?.id;
-            const shouldBlur = !submissionsLocked && !isCurrentUser;
+            const hidden = !submissionsLocked && !isCurrentUser;
+            const canOpen = !hidden;
 
-            return (
-              <div
-                key={u.id}
-                onClick={() => navigate(`/player/${u.id}`)}
-                className={`glass-card rounded-xl p-4 flex items-center gap-4 transition-all relative overflow-hidden cursor-pointer hover:bg-accent/10 ${
-                  isCurrentUser ? 'ring-2 ring-primary' : ''
-                }`}
-              >
-                <div className="flex items-center justify-center w-8">
-                  {getRankIcon(rank)}
-                </div>
-                
+            const content = (
+              <>
+                <div className="flex items-center justify-center w-8 flex-shrink-0">{getRankIcon(rank)}</div>
+
                 <div className="flex-1 min-w-0 flex items-center gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className={`font-bold truncate flex items-center ${isCurrentUser ? 'text-primary' : 'text-foreground'} ${shouldBlur ? 'blur-sm select-none' : ''}`}>
+                    <p
+                      className={`font-bold truncate flex items-center ${isCurrentUser ? 'text-primary' : 'text-foreground'} ${hidden ? 'blur-sm select-none' : ''}`}
+                      aria-hidden={hidden}
+                    >
                       <span className="truncate">{u.name}</span>
-                      {u.achievements?.includes('spanish_complete') && <span className="ml-1 flex-shrink-0">🇵🇷</span>}
-                      {u.achievements?.includes('fun_facts_complete') && <span className="ml-1 flex-shrink-0">🧠</span>}
+                      {u.achievements?.includes('spanish_complete') && (
+                        <span className="ml-1 flex-shrink-0" title="Finished Learn Español">🇵🇷</span>
+                      )}
+                      {u.achievements?.includes('fun_facts_complete') && (
+                        <span className="ml-1 flex-shrink-0" title="Read every fun fact">🧠</span>
+                      )}
                       {isCurrentUser && <span className="ml-2 text-xs flex-shrink-0">(You)</span>}
                     </p>
-                    {u.group_name && <p className={`text-sm text-muted-foreground truncate ${shouldBlur ? 'blur-sm select-none' : ''}`}>{u.group_name}</p>}
+                    {hidden && <span className="sr-only">Hidden player</span>}
+                    {u.group_name && (
+                      <p className={`text-sm text-muted-foreground truncate ${hidden ? 'blur-sm select-none' : ''}`} aria-hidden={hidden}>
+                        {u.group_name}
+                      </p>
+                    )}
                   </div>
                   {submissionsLocked && getTeamIcon(userPicks[u.id])}
                 </div>
 
-                <div className="text-right">
+                <div className="text-right flex-shrink-0">
                   <p className="text-2xl font-black text-primary">{u.total_score}</p>
-                  <p className="text-xs text-muted-foreground">points</p>
+                  <p className="text-xs text-muted-foreground">{u.total_score === 1 ? 'point' : 'points'}</p>
                 </div>
-              </div>
+                {canOpen && <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />}
+              </>
+            );
+
+            const rowClass = `glass-card rounded-xl p-4 flex items-center gap-4 w-full text-left ${
+              isCurrentUser ? 'ring-2 ring-primary' : ''
+            }`;
+
+            return (
+              <li key={u.id}>
+                {canOpen ? (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/player/${u.id}`)}
+                    className={`${rowClass} transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
+                    aria-label={`${isCurrentUser ? 'Your picks' : `${u.name}'s picks`}, ${u.total_score} points`}
+                  >
+                    {content}
+                  </button>
+                ) : (
+                  <div className={rowClass}>{content}</div>
+                )}
+              </li>
             );
           })
         )}
-      </div>
+      </ol>
 
-      {/* Fun Facts Button */}
-      <div className="mt-6">
-        <Button
-          onClick={() => navigate('/fun-facts')}
-          className="w-full py-3 px-4 rounded-xl text-white font-semibold text-sm"
-          style={{ backgroundColor: '#1E3141' }}
-        >
-          <Sparkles className="w-4 h-4 mr-2" />
-          Bad Bunny Fun Facts
-        </Button>
-      </div>
-
-      {/* Learn Español Button */}
-      <div className="mt-3">
-        <Button
-          onClick={() => navigate('/learn-espanol')}
-          className="w-full py-3 px-4 rounded-xl text-white font-semibold text-sm"
-          style={{ backgroundColor: '#1E3141' }}
-        >
-          <Music className="w-4 h-4 mr-2" />
-          Learn Español with Conejo Malo!
-        </Button>
-      </div>
-
-      {/* Results Link */}
-      <div className="mt-3">
-        <a
-          href="https://www.bovada.lv/sports/football/super-bowl-lx-specials/super-bowl-lx-specials/futures-odd"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-white font-semibold text-sm transition-opacity hover:opacity-90"
-          style={{ backgroundColor: '#1E3141' }}
-        >
-          <ExternalLink className="w-4 h-4" />
-          Results of Most Bets Can Be Found Here
-        </a>
-      </div>
-
-    </div>
+      {user && (
+        <div className="mt-6 space-y-3">
+          <Button onClick={() => navigate('/fun-facts')} className="w-full py-3 rounded-xl text-white font-semibold text-sm" style={navyButton}>
+            <Sparkles className="w-4 h-4 mr-2" aria-hidden="true" />
+            Bad Bunny Fun Facts
+          </Button>
+          <Button onClick={() => navigate('/learn-espanol')} className="w-full py-3 rounded-xl text-white font-semibold text-sm" style={navyButton}>
+            <Music className="w-4 h-4 mr-2" aria-hidden="true" />
+            Learn Español with Conejo Malo!
+          </Button>
+          <p className="text-center pt-2">
+            <button type="button" onClick={() => navigate('/')} className="text-white/80 underline text-sm">
+              Playing as {user.name} · switch player
+            </button>
+          </p>
+        </div>
+      )}
+    </AppScreen>
   );
 }

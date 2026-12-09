@@ -1,67 +1,108 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { supabase } from '@/integrations/supabase/client';
-import { PropBet, User, UserAnswer, getOptionsArray } from '@/types/propBets';
-import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
-import { CheckCircle, Circle, Trash2, Users, Lock, Unlock, Loader2, X, Eye, ChevronDown, ChevronUp } from 'lucide-react';
-import bettingSlipBackground from '@/assets/betting-slip-background.png';
+import { Label } from '@/components/ui/label';
+import { supabase } from '@/integrations/supabase/client';
+import { PropBet, User, UserAnswer, getOptionsArray, groupByCategory } from '@/types/propBets';
+import { toast } from 'sonner';
+import {
+  CheckCircle, Circle, Trash2, Users, Lock, Unlock, Loader2, X, Eye, ChevronDown, ChevronUp, Plus, ListPlus,
+} from 'lucide-react';
+import { AppScreen } from '@/components/AppScreen';
+
+interface AdminData {
+  propBets: PropBet[];
+  stats: { totalUsers: number; answeredUsers: number };
+  users: User[];
+  userAnswers: UserAnswer[];
+  submissionsLocked: boolean;
+}
+
+function Collapsible({ icon, title, open, onToggle, children }: {
+  icon: React.ReactNode; title: string; open: boolean; onToggle: () => void; children: React.ReactNode;
+}) {
+  return (
+    <section className="glass-card rounded-xl p-4 mb-6">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="w-full flex items-center justify-between text-foreground font-medium"
+      >
+        <span className="flex items-center gap-2">{icon}{title}</span>
+        {open ? <ChevronUp className="w-5 h-5 text-muted-foreground" /> : <ChevronDown className="w-5 h-5 text-muted-foreground" />}
+      </button>
+      {open && <div className="mt-4">{children}</div>}
+    </section>
+  );
+}
 
 export default function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [passwordInput, setPasswordInput] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
   const [propBets, setPropBets] = useState<PropBet[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [isLoading, setIsLoading] = useState(false);
   const [stats, setStats] = useState({ totalUsers: 0, answeredUsers: 0 });
   const [users, setUsers] = useState<User[]>([]);
   const [userAnswers, setUserAnswers] = useState<UserAnswer[]>([]);
+  const [submissionsLocked, setSubmissionsLocked] = useState(false);
+
   const [showPlayers, setShowPlayers] = useState(false);
   const [showPlayerAnswers, setShowPlayerAnswers] = useState(false);
+  const [showAddQuestion, setShowAddQuestion] = useState(false);
   const [expandedPlayer, setExpandedPlayer] = useState<string | null>(null);
-  const [submissionsLocked, setSubmissionsLocked] = useState(false);
   const [isTogglingLock, setIsTogglingLock] = useState(false);
+  const [savingBetId, setSavingBetId] = useState<string | null>(null);
+  const [isClearingAll, setIsClearingAll] = useState(false);
+  const [clearingBetId, setClearingBetId] = useState<string | null>(null);
+
+  const [newQuestion, setNewQuestion] = useState({ text: '', category: '', options: '', isText: false });
+  const [isAddingQuestion, setIsAddingQuestion] = useState(false);
+
+  const call = (body: Record<string, unknown>, password = adminPassword) =>
+    supabase.functions.invoke('admin-operations', { body, headers: { 'x-admin-password': password } });
+
+  const applyData = (data: AdminData, resetAnswers = false) => {
+    setPropBets(data.propBets || []);
+    setStats(data.stats);
+    setUsers(data.users || []);
+    setUserAnswers(data.userAnswers || []);
+    setSubmissionsLocked(data.submissionsLocked || false);
+    if (resetAnswers) {
+      const current: Record<string, string> = {};
+      (data.propBets || []).forEach((bet) => {
+        if (bet.correct_answer) current[bet.id] = bet.correct_answer;
+      });
+      setAnswers(current);
+    }
+  };
+
+  const refresh = async (resetAnswers = false) => {
+    const { data } = await call({ action: 'get_admin_data' });
+    if (data) applyData(data, resetAnswers);
+  };
 
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Validate password server-side by attempting to fetch admin data
+    if (!passwordInput) return;
     setIsLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke('admin-operations', {
-        body: { action: 'get_admin_data' },
-        headers: { 'x-admin-password': passwordInput }
-      });
-
+      // Validated server-side; the password is never stored in client code
+      const { data, error } = await call({ action: 'get_admin_data' }, passwordInput);
       if (error || !data) {
         setPasswordInput('');
-        toast.error('Invalid password');
+        toast.error('Wrong password');
         return;
       }
-
-      // Password validated server-side, store for future requests
       setAdminPassword(passwordInput);
       setIsAuthenticated(true);
-      
-      setPropBets(data.propBets || []);
-      setStats(data.stats);
-      setUsers(data.users || []);
-      setUserAnswers(data.userAnswers || []);
-      setSubmissionsLocked(data.submissionsLocked || false);
-
-      // Set current answers
-      const currentAnswers: Record<string, string> = {};
-      (data.propBets || []).forEach((bet: PropBet) => {
-        if (bet.correct_answer) {
-          currentAnswers[bet.id] = bet.correct_answer;
-        }
-      });
-      setAnswers(currentAnswers);
+      applyData(data, true);
     } catch (error) {
       console.error('Auth error:', error);
-      setPasswordInput('');
-      toast.error('Authentication failed');
+      toast.error('Could not reach the server');
     } finally {
       setIsLoading(false);
     }
@@ -70,52 +111,28 @@ export default function Admin() {
   const handleToggleLock = async () => {
     setIsTogglingLock(true);
     try {
-      const { error } = await supabase.functions.invoke('admin-operations', {
-        body: { action: 'toggle_submissions_lock', locked: !submissionsLocked },
-        headers: { 'x-admin-password': adminPassword }
-      });
-
+      const { error } = await call({ action: 'toggle_submissions_lock', locked: !submissionsLocked });
       if (error) throw error;
-
       setSubmissionsLocked(!submissionsLocked);
-      toast.success(submissionsLocked ? 'Submissions unlocked!' : 'Submissions locked!');
+      toast.success(submissionsLocked ? 'Picks reopened' : 'Picks locked. Players are revealed!');
     } catch (error) {
       console.error('Error toggling lock:', error);
-      toast.error('Failed to toggle lock');
+      toast.error('Failed to change lock');
     } finally {
       setIsTogglingLock(false);
     }
   };
 
-  const [savingBetId, setSavingBetId] = useState<string | null>(null);
-  const [isClearingAll, setIsClearingAll] = useState(false);
-  const [clearingBetId, setClearingBetId] = useState<string | null>(null);
-
-  const handleAnswerChange = async (betId: string, value: string) => {
-    // Update local state immediately for responsive UI
-    const newAnswers = { ...answers, [betId]: value };
-    setAnswers(newAnswers);
-    
-    // Auto-save this single answer
+  const saveAnswer = async (betId: string, value: string) => {
+    const trimmed = value.trim();
+    if (!trimmed) return;
+    setAnswers(prev => ({ ...prev, [betId]: trimmed }));
     setSavingBetId(betId);
     try {
-      const { error } = await supabase.functions.invoke('admin-operations', {
-        body: { action: 'save_and_grade', answers: newAnswers },
-        headers: { 'x-admin-password': adminPassword }
-      });
-
+      const { error } = await call({ action: 'save_and_grade', answers: { [betId]: trimmed } });
       if (error) throw error;
-      toast.success('Answer saved & graded!');
-      
-      // Refresh user scores in background
-      const { data } = await supabase.functions.invoke('admin-operations', {
-        body: { action: 'get_admin_data' },
-        headers: { 'x-admin-password': adminPassword }
-      });
-      if (data) {
-        setUsers(data.users || []);
-        setUserAnswers(data.userAnswers || []);
-      }
+      toast.success('Answer saved & everyone re-graded');
+      await refresh();
     } catch (error) {
       console.error('Error saving:', error);
       toast.error('Failed to save answer');
@@ -125,35 +142,18 @@ export default function Admin() {
   };
 
   const handleClearAnswer = async (betId: string) => {
-    if (!confirm('Clear this answer?')) return;
-    
+    if (!confirm('Clear the correct answer for this question?')) return;
     setClearingBetId(betId);
     try {
-      const { error } = await supabase.functions.invoke('admin-operations', {
-        body: { action: 'clear_answer', bet_id: betId },
-        headers: { 'x-admin-password': adminPassword }
-      });
-
+      const { error } = await call({ action: 'clear_answer', bet_id: betId });
       if (error) throw error;
-      
-      // Update local state
       setAnswers(prev => {
-        const newAnswers = { ...prev };
-        delete newAnswers[betId];
-        return newAnswers;
+        const next = { ...prev };
+        delete next[betId];
+        return next;
       });
-      
-      // Refresh user scores
-      const { data } = await supabase.functions.invoke('admin-operations', {
-        body: { action: 'get_admin_data' },
-        headers: { 'x-admin-password': adminPassword }
-      });
-      if (data) {
-        setUsers(data.users || []);
-        setUserAnswers(data.userAnswers || []);
-      }
-      
-      toast.success('Answer cleared!');
+      await refresh();
+      toast.success('Answer cleared');
     } catch (error) {
       console.error('Error clearing answer:', error);
       toast.error('Failed to clear answer');
@@ -163,302 +163,310 @@ export default function Admin() {
   };
 
   const handleClearAllAnswers = async () => {
-    if (!confirm('Clear all answers?')) return;
-    
+    if (!confirm('Clear every correct answer and reset all scores to 0?')) return;
     setIsClearingAll(true);
     try {
-      const { error } = await supabase.functions.invoke('admin-operations', {
-        body: { action: 'clear_all_answers' },
-        headers: { 'x-admin-password': adminPassword }
-      });
-
+      const { error } = await call({ action: 'clear_all_answers' });
       if (error) throw error;
-      
       setAnswers({});
-      
-      // Refresh data
-      const { data } = await supabase.functions.invoke('admin-operations', {
-        body: { action: 'get_admin_data' },
-        headers: { 'x-admin-password': adminPassword }
-      });
-      if (data) {
-        setPropBets(data.propBets || []);
-        setUsers(data.users || []);
-        setUserAnswers(data.userAnswers || []);
-      }
-      
-      toast.success('All answers cleared!');
+      await refresh();
+      toast.success('All answers cleared');
     } catch (error) {
       console.error('Error clearing all answers:', error);
-      toast.error('Failed to clear all answers');
+      toast.error('Failed to clear answers');
     } finally {
       setIsClearingAll(false);
     }
   };
 
   const handleDeleteUser = async (userId: string, userName: string) => {
-    if (!confirm(`Delete ${userName}?`)) {
-      return;
-    }
-
+    if (!confirm(`Remove ${userName} and their picks?`)) return;
     try {
-      const { error } = await supabase.functions.invoke('admin-operations', {
-        body: { action: 'delete_user', user_id: userId },
-        headers: { 'x-admin-password': adminPassword }
-      });
-
+      const { error } = await call({ action: 'delete_user', user_id: userId });
       if (error) throw error;
-
-      // Update local state
       setUsers(prev => prev.filter(u => u.id !== userId));
       setStats(prev => ({ ...prev, totalUsers: prev.totalUsers - 1 }));
-      
-      toast.success(`${userName} has been removed`);
+      toast.success(`${userName} removed`);
     } catch (error) {
       console.error('Error deleting user:', error);
-      toast.error('Failed to delete user');
+      toast.error('Failed to remove player');
     }
   };
 
-  const categoryOrder = ['Pre-Game Props', 'Commercial Props', 'First Half Props', 'Apple Music Super Bowl Halftime Show ft. Bad Bunny Props', 'Second Half Props', 'Post-Game Props'];
-
-  const groupedBets = propBets.reduce((acc, bet) => {
-    if (!acc[bet.category]) acc[bet.category] = [];
-    acc[bet.category].push(bet);
-    return acc;
-  }, {} as Record<string, PropBet[]>);
-
-  // Get answers for a specific user
-  const getPlayerAnswers = (userId: string) => {
-    return userAnswers.filter(a => a.user_id === userId);
+  const handleAddQuestion = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const options = newQuestion.isText ? [] : newQuestion.options.split(',').map(o => o.trim()).filter(Boolean);
+    if (!newQuestion.text.trim() || !newQuestion.category.trim()) {
+      toast.error('Add the question and a category');
+      return;
+    }
+    if (!newQuestion.isText && options.length < 2) {
+      toast.error('Add at least two comma-separated options');
+      return;
+    }
+    setIsAddingQuestion(true);
+    try {
+      const { error } = await call({
+        action: 'add_question',
+        question_text: newQuestion.text.trim(),
+        category: newQuestion.category.trim(),
+        options,
+        is_text_input: newQuestion.isText,
+      });
+      if (error) throw error;
+      setNewQuestion(q => ({ ...q, text: '', options: '' }));
+      await refresh();
+      toast.success('Question added');
+    } catch (error) {
+      console.error('Error adding question:', error);
+      toast.error('Failed to add question');
+    } finally {
+      setIsAddingQuestion(false);
+    }
   };
 
-  // Get question text by prop_bet_id
-  const getQuestionText = (propBetId: string) => {
-    const bet = propBets.find(b => b.id === propBetId);
-    return bet ? `${bet.sort_order}. ${bet.question_text}` : 'Unknown question';
+  const handleDeleteQuestion = async (bet: PropBet) => {
+    if (!confirm(`Delete question ${bet.sort_order}? Players' answers to it are removed too.`)) return;
+    try {
+      const { error } = await call({ action: 'delete_question', bet_id: bet.id });
+      if (error) throw error;
+      await refresh();
+      toast.success('Question deleted');
+    } catch (error) {
+      console.error('Error deleting question:', error);
+      toast.error('Failed to delete question');
+    }
   };
 
-  // Get users who have submitted answers
-  const usersWithSubmissions = users.filter(user => 
-    userAnswers.some(a => a.user_id === user.id)
-  );
-
-  const answeredQuestions = Object.values(answers).filter(a => a?.trim()).length;
+  const grouped = groupByCategory(propBets);
+  const categories = grouped.map(g => g.category);
+  const usersWithSubmissions = users.filter(u => userAnswers.some(a => a.user_id === u.id));
+  const answeredQuestions = propBets.filter(b => b.correct_answer?.trim()).length;
 
   // Password gate
   if (!isAuthenticated) {
     return (
-      <div 
-        className="min-h-screen flex items-center justify-center p-4 bg-cover bg-center bg-fixed"
-        style={{ backgroundImage: `url(${bettingSlipBackground})` }}
-      >
-        <form onSubmit={handlePasswordSubmit} className="w-full max-w-xs">
-          <Input
-            type="password"
-            value={passwordInput}
-            onChange={(e) => setPasswordInput(e.target.value)}
-            className="bg-input border-accent/30 text-foreground text-center"
-            autoFocus
-            disabled={isLoading}
-          />
-        </form>
-      </div>
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-foreground text-xl">Loading admin panel...</div>
-      </div>
+      <AppScreen>
+        <main className="min-h-screen flex items-center justify-center p-4">
+          <form onSubmit={handlePasswordSubmit} className="w-full max-w-xs glass-card rounded-xl p-6 space-y-4">
+            <h1 className="text-xl font-bold text-foreground text-center">Host panel</h1>
+            <div className="space-y-2">
+              <Label htmlFor="admin-password" className="text-foreground">Admin password</Label>
+              <Input
+                id="admin-password"
+                type="password"
+                autoComplete="current-password"
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                className="bg-input border-accent/30 text-foreground"
+                autoFocus
+                disabled={isLoading}
+              />
+            </div>
+            <Button type="submit" disabled={isLoading || !passwordInput} className="w-full btn-gold">
+              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Enter'}
+            </Button>
+          </form>
+        </main>
+      </AppScreen>
     );
   }
 
   return (
-    <div 
-      className="min-h-screen pb-8 p-4 bg-cover bg-center bg-fixed"
-      style={{ backgroundImage: `url(${bettingSlipBackground})` }}
-    >
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground mb-2">Admin Panel</h1>
-        <p className="text-muted-foreground">Set correct answers and grade submissions</p>
-      </div>
+    <AppScreen className="pb-8 p-4">
+      <header className="mb-6">
+        <h1 className="text-2xl font-bold text-foreground mb-1">Host panel</h1>
+        <p className="text-muted-foreground">Lock picks at kickoff, then set answers as the game plays out.</p>
+      </header>
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-4 mb-6">
         <div className="glass-card rounded-xl p-4 text-center">
           <p className="text-3xl font-black text-primary">{stats.totalUsers}</p>
-          <p className="text-sm text-muted-foreground">Total Players</p>
+          <p className="text-sm text-muted-foreground">Players</p>
         </div>
         <div className="glass-card rounded-xl p-4 text-center">
           <p className="text-3xl font-black text-accent">{stats.answeredUsers}</p>
-          <p className="text-sm text-muted-foreground">Submitted Picks</p>
+          <p className="text-sm text-muted-foreground">Submitted picks</p>
         </div>
       </div>
 
       {/* Submissions Lock Toggle */}
-      <div className="glass-card rounded-xl p-4 mb-6">
-        <div className="flex items-center justify-between">
+      <section className="glass-card rounded-xl p-4 mb-6">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            {submissionsLocked ? (
-              <Lock className="w-5 h-5 text-destructive" />
-            ) : (
-              <Unlock className="w-5 h-5 text-primary" />
-            )}
+            {submissionsLocked ? <Lock className="w-5 h-5 text-destructive" /> : <Unlock className="w-5 h-5 text-primary" />}
             <div>
-              <p className="text-foreground font-medium">
-                {submissionsLocked ? 'Submissions Locked' : 'Submissions Open'}
-              </p>
+              <p className="text-foreground font-medium">{submissionsLocked ? 'Picks locked' : 'Picks open'}</p>
               <p className="text-sm text-muted-foreground">
-                {submissionsLocked ? 'Players cannot submit new picks' : 'Players can submit picks'}
+                {submissionsLocked ? 'Everyone can see everyone’s picks' : 'Players can join and change picks'}
               </p>
             </div>
           </div>
-          <Button
-            onClick={handleToggleLock}
-            disabled={isTogglingLock}
-            variant={submissionsLocked ? "default" : "destructive"}
-            size="sm"
-          >
-            {isTogglingLock ? '...' : submissionsLocked ? 'Unlock' : 'Lock'}
+          <Button onClick={handleToggleLock} disabled={isTogglingLock} variant={submissionsLocked ? 'default' : 'destructive'} size="sm">
+            {isTogglingLock ? <Loader2 className="w-4 h-4 animate-spin" /> : submissionsLocked ? 'Reopen' : 'Lock'}
           </Button>
         </div>
-      </div>
+      </section>
 
-      {/* Manage Players Section */}
-      <div className="glass-card rounded-xl p-4 mb-6">
-        <button
-          onClick={() => setShowPlayers(!showPlayers)}
-          className="w-full flex items-center justify-between text-foreground font-medium"
-        >
-          <span className="flex items-center gap-2">
-            <Users className="w-5 h-5 text-primary" />
-            Manage Players ({users.length})
-          </span>
-          <span className="text-muted-foreground">{showPlayers ? '▲' : '▼'}</span>
-        </button>
-        
-        {showPlayers && (
-          <div className="mt-4 space-y-2 max-h-64 overflow-y-auto">
-            {users.map(user => (
-              <div key={user.id} className="flex items-center justify-between p-3 bg-background/50 rounded-lg">
-                <div>
-                  <p className="text-foreground font-medium">{user.name}</p>
-                  <p className="text-sm text-muted-foreground">{user.group_name} • {user.total_score} pts</p>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleDeleteUser(user.id, user.name)}
-                  className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
+      <Collapsible
+        icon={<Users className="w-5 h-5 text-primary" />}
+        title={`Manage players (${users.length})`}
+        open={showPlayers}
+        onToggle={() => setShowPlayers(!showPlayers)}
+      >
+        <div className="space-y-2 max-h-64 overflow-y-auto">
+          {users.map(u => (
+            <div key={u.id} className="flex items-center justify-between p-3 bg-background/50 rounded-lg">
+              <div className="min-w-0">
+                <p className="text-foreground font-medium truncate">{u.name}</p>
+                <p className="text-sm text-muted-foreground truncate">{u.group_name} • {u.total_score} pts</p>
               </div>
-            ))}
-            {users.length === 0 && (
-              <p className="text-muted-foreground text-center py-4">No players yet</p>
-            )}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => handleDeleteUser(u.id, u.name)}
+                aria-label={`Remove ${u.name}`}
+                className="text-destructive hover:text-destructive hover:bg-destructive/10"
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            </div>
+          ))}
+          {users.length === 0 && <p className="text-muted-foreground text-center py-4">No players yet</p>}
+        </div>
+      </Collapsible>
+
+      <Collapsible
+        icon={<Eye className="w-5 h-5 text-accent" />}
+        title={`Player answers (${usersWithSubmissions.length} submitted)`}
+        open={showPlayerAnswers}
+        onToggle={() => setShowPlayerAnswers(!showPlayerAnswers)}
+      >
+        <div className="space-y-2 max-h-96 overflow-y-auto">
+          {usersWithSubmissions.length === 0 ? (
+            <p className="text-muted-foreground text-center py-4">No submissions yet</p>
+          ) : (
+            usersWithSubmissions.map(u => {
+              const playerAnswers = userAnswers.filter(a => a.user_id === u.id);
+              const isExpanded = expandedPlayer === u.id;
+              return (
+                <div key={u.id} className="bg-background/50 rounded-lg overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedPlayer(isExpanded ? null : u.id)}
+                    aria-expanded={isExpanded}
+                    className="w-full flex items-center justify-between p-3 hover:bg-background/70 transition-colors"
+                  >
+                    <div className="text-left min-w-0">
+                      <p className="text-foreground font-medium truncate">{u.name}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {u.group_name} • {playerAnswers.length} answers • {u.total_score} pts
+                      </p>
+                    </div>
+                    {isExpanded ? <ChevronUp className="w-5 h-5 text-muted-foreground" /> : <ChevronDown className="w-5 h-5 text-muted-foreground" />}
+                  </button>
+                  {isExpanded && (
+                    <div className="px-3 pb-3 space-y-2">
+                      {playerAnswers
+                        .map(answer => ({ answer, bet: propBets.find(b => b.id === answer.prop_bet_id) }))
+                        .sort((a, b) => (a.bet?.sort_order || 0) - (b.bet?.sort_order || 0))
+                        .map(({ answer, bet }) => (
+                          <div
+                            key={answer.id}
+                            className={`p-2 rounded text-sm ${
+                              answer.is_correct === true
+                                ? 'bg-primary/20 border border-primary/30'
+                                : answer.is_correct === false
+                                  ? 'bg-destructive/20 border border-destructive/30'
+                                  : 'bg-muted/30'
+                            }`}
+                          >
+                            <p className="text-muted-foreground text-xs mb-1 line-clamp-1">
+                              {bet?.sort_order}. {bet?.question_text}
+                            </p>
+                            <p className="text-foreground font-medium flex items-center gap-2">
+                              {answer.answer}
+                              {answer.is_correct === true && <CheckCircle className="w-4 h-4 text-primary" aria-label="Correct" />}
+                              {answer.is_correct === false && <X className="w-4 h-4 text-destructive" aria-label="Wrong" />}
+                            </p>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      </Collapsible>
+
+      <Collapsible
+        icon={<ListPlus className="w-5 h-5 text-primary" />}
+        title={`Questions (${propBets.length})`}
+        open={showAddQuestion}
+        onToggle={() => setShowAddQuestion(!showAddQuestion)}
+      >
+        <form onSubmit={handleAddQuestion} className="space-y-3">
+          <div className="space-y-1">
+            <Label htmlFor="q-text" className="text-foreground">Question</Label>
+            <Input
+              id="q-text"
+              value={newQuestion.text}
+              onChange={(e) => setNewQuestion(q => ({ ...q, text: e.target.value }))}
+              placeholder="Will the anthem run over 2 minutes?"
+              className="bg-input border-accent/30 text-foreground"
+            />
           </div>
-        )}
-      </div>
+          <div className="space-y-1">
+            <Label htmlFor="q-cat" className="text-foreground">Category</Label>
+            <Input
+              id="q-cat"
+              list="q-cat-list"
+              value={newQuestion.category}
+              onChange={(e) => setNewQuestion(q => ({ ...q, category: e.target.value }))}
+              placeholder="Pre-Game Props"
+              className="bg-input border-accent/30 text-foreground"
+            />
+            <datalist id="q-cat-list">
+              {categories.map(c => <option key={c} value={c} />)}
+            </datalist>
+          </div>
+          <label className="flex items-center gap-2 text-foreground text-sm">
+            <input
+              type="checkbox"
+              checked={newQuestion.isText}
+              onChange={(e) => setNewQuestion(q => ({ ...q, isText: e.target.checked }))}
+              className="w-4 h-4 accent-[#C1A378]"
+            />
+            Free-text answer (no options)
+          </label>
+          {!newQuestion.isText && (
+            <div className="space-y-1">
+              <Label htmlFor="q-opts" className="text-foreground">Options, comma-separated</Label>
+              <Input
+                id="q-opts"
+                value={newQuestion.options}
+                onChange={(e) => setNewQuestion(q => ({ ...q, options: e.target.value }))}
+                placeholder="Over, Under"
+                className="bg-input border-accent/30 text-foreground"
+              />
+            </div>
+          )}
+          <Button type="submit" disabled={isAddingQuestion} className="w-full btn-gold">
+            {isAddingQuestion ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Plus className="w-4 h-4 mr-1" /> Add question</>}
+          </Button>
+          <p className="text-xs text-muted-foreground">Delete a question with the bin icon on its card below.</p>
+        </form>
+      </Collapsible>
 
       {/* Progress & Clear All */}
-      <div className="glass-card rounded-xl p-4 mb-6">
+      <section className="glass-card rounded-xl p-4 mb-6">
         <div className="flex items-center justify-between">
           <div>
-            <span className="text-foreground font-medium">Answers Set</span>
+            <span className="text-foreground font-medium">Answers set</span>
             <span className="text-primary font-bold ml-2">{answeredQuestions}/{propBets.length}</span>
-      </div>
-
-      {/* View Player Answers Section */}
-      <div className="glass-card rounded-xl p-4 mb-6">
-        <button
-          onClick={() => setShowPlayerAnswers(!showPlayerAnswers)}
-          className="w-full flex items-center justify-between text-foreground font-medium"
-        >
-          <span className="flex items-center gap-2">
-            <Eye className="w-5 h-5 text-accent" />
-            View Player Answers ({usersWithSubmissions.length} submitted)
-          </span>
-          <span className="text-muted-foreground">{showPlayerAnswers ? '▲' : '▼'}</span>
-        </button>
-        
-        {showPlayerAnswers && (
-          <div className="mt-4 space-y-2 max-h-96 overflow-y-auto">
-            {usersWithSubmissions.length === 0 ? (
-              <p className="text-muted-foreground text-center py-4">No submissions yet</p>
-            ) : (
-              usersWithSubmissions.map(user => {
-                const playerAnswers = getPlayerAnswers(user.id);
-                const isExpanded = expandedPlayer === user.id;
-                
-                return (
-                  <div key={user.id} className="bg-background/50 rounded-lg overflow-hidden">
-                    <button
-                      onClick={() => setExpandedPlayer(isExpanded ? null : user.id)}
-                      className="w-full flex items-center justify-between p-3 hover:bg-background/70 transition-colors"
-                    >
-                      <div className="text-left">
-                        <p className="text-foreground font-medium">{user.name}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {user.group_name} • {playerAnswers.length} answers • {user.total_score} pts
-                        </p>
-                      </div>
-                      {isExpanded ? (
-                        <ChevronUp className="w-5 h-5 text-muted-foreground" />
-                      ) : (
-                        <ChevronDown className="w-5 h-5 text-muted-foreground" />
-                      )}
-                    </button>
-                    
-                    {isExpanded && (
-                      <div className="px-3 pb-3 space-y-2">
-                        {playerAnswers
-                          .sort((a, b) => {
-                            const betA = propBets.find(p => p.id === a.prop_bet_id);
-                            const betB = propBets.find(p => p.id === b.prop_bet_id);
-                            return (betA?.sort_order || 0) - (betB?.sort_order || 0);
-                          })
-                          .map(answer => {
-                            const bet = propBets.find(b => b.id === answer.prop_bet_id);
-                            return (
-                              <div 
-                                key={answer.id} 
-                                className={`p-2 rounded text-sm ${
-                                  answer.is_correct === true 
-                                    ? 'bg-primary/20 border border-primary/30' 
-                                    : answer.is_correct === false 
-                                    ? 'bg-destructive/20 border border-destructive/30'
-                                    : 'bg-muted/30'
-                                }`}
-                              >
-                                <p className="text-muted-foreground text-xs mb-1">
-                                  {bet?.sort_order}. {bet?.question_text?.substring(0, 60)}...
-                                </p>
-                                <p className="text-foreground font-medium flex items-center gap-2">
-                                  {answer.answer}
-                                  {answer.is_correct === true && (
-                                    <CheckCircle className="w-4 h-4 text-primary" />
-                                  )}
-                                  {answer.is_correct === false && (
-                                    <X className="w-4 h-4 text-destructive" />
-                                  )}
-                                </p>
-                              </div>
-                            );
-                          })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            )}
           </div>
-        )}
-      </div>
           {answeredQuestions > 0 && (
             <Button
               variant="ghost"
@@ -468,90 +476,112 @@ export default function Admin() {
               className="text-destructive hover:text-destructive hover:bg-destructive/10"
             >
               {isClearingAll ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4 mr-1" />}
-              Clear All
+              Clear all
             </Button>
           )}
         </div>
-      </div>
+      </section>
 
       {/* Questions by Category */}
       <div className="space-y-8">
-        {categoryOrder.map(category => {
-          const bets = groupedBets[category];
-          if (!bets) return null;
+        {propBets.length === 0 && (
+          <p className="glass-card rounded-xl p-6 text-center text-muted-foreground">
+            No questions yet. Add your first one above.
+          </p>
+        )}
+        {grouped.map(({ category, bets }) => (
+          <section key={category}>
+            <h2 className="category-header">{category}</h2>
+            <div className="space-y-4">
+              {bets.map((bet) => {
+                const saved = bet.correct_answer?.trim();
+                return (
+                  <div key={bet.id} className="glass-card rounded-xl p-4">
+                    <div className="flex items-start gap-3 mb-3">
+                      {saved ? (
+                        <CheckCircle className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" aria-label="Answer set" />
+                      ) : (
+                        <Circle className="w-5 h-5 text-muted-foreground mt-0.5 flex-shrink-0" aria-label="No answer yet" />
+                      )}
+                      <p className="text-foreground font-medium flex-1">
+                        <span className="text-primary mr-2">{bet.sort_order}.</span>
+                        {bet.question_text}
+                      </p>
+                      {saved && (
+                        <button
+                          type="button"
+                          onClick={() => handleClearAnswer(bet.id)}
+                          disabled={clearingBetId === bet.id}
+                          className="text-destructive hover:text-destructive/80 p-1"
+                          aria-label="Clear correct answer"
+                        >
+                          {clearingBetId === bet.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteQuestion(bet)}
+                        className="text-muted-foreground hover:text-destructive p-1"
+                        aria-label={`Delete question ${bet.sort_order}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
 
-          return (
-            <div key={category}>
-              <h2 className="category-header">{category}</h2>
-              <div className="space-y-4">
-                {bets.map((bet) => {
-                  const hasAnswer = !!answers[bet.id]?.trim();
-
-                  return (
-                    <div key={bet.id} className="glass-card rounded-xl p-4">
-                      <div className="flex items-start gap-3 mb-3">
-                        {hasAnswer ? (
-                          <CheckCircle className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                        ) : (
-                          <Circle className="w-5 h-5 text-muted-foreground mt-0.5 flex-shrink-0" />
-                        )}
-                        <p className="text-foreground font-medium flex-1">
-                          <span className="text-primary mr-2">{bet.sort_order}.</span>
-                          {bet.question_text}
-                        </p>
-                        {hasAnswer && (
-                          <button
-                            onClick={() => handleClearAnswer(bet.id)}
-                            disabled={clearingBetId === bet.id}
-                            className="text-destructive hover:text-destructive/80 p-1"
-                            title="Clear answer"
-                          >
-                            {clearingBetId === bet.id ? (
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                            ) : (
-                              <X className="w-4 h-4" />
-                            )}
-                          </button>
-                        )}
-                      </div>
-
-                      {bet.is_text_input ? (
+                    {bet.is_text_input ? (
+                      <form
+                        className="flex gap-2"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          saveAnswer(bet.id, answers[bet.id] || '');
+                        }}
+                      >
                         <Input
-                          placeholder="Enter correct answer..."
+                          aria-label={`Correct answer for question ${bet.sort_order}`}
+                          placeholder="Correct answer…"
                           value={answers[bet.id] || ''}
-                          onChange={(e) => handleAnswerChange(bet.id, e.target.value)}
+                          onChange={(e) => setAnswers(prev => ({ ...prev, [bet.id]: e.target.value }))}
                           className="bg-input border-accent/30 text-foreground"
                         />
-                      ) : (
-                        <div className="flex flex-wrap gap-2 relative">
-                          {savingBetId === bet.id && (
-                            <div className="absolute inset-0 flex items-center justify-center bg-background/50 rounded-lg z-10">
-                              <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                            </div>
-                          )}
-                          {getOptionsArray(bet.options).map((option) => (
-                            <button
-                              key={String(option)}
-                              onClick={() => handleAnswerChange(bet.id, String(option))}
-                              disabled={savingBetId !== null}
-                              className={`pill-option ${
-                                answers[bet.id] === String(option) ? 'pill-option-selected' : ''
-                              } ${savingBetId !== null ? 'opacity-50' : ''}`}
-                            >
-                              {String(option)}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+                        <Button
+                          type="submit"
+                          size="sm"
+                          className="btn-gold h-10"
+                          disabled={savingBetId !== null || !answers[bet.id]?.trim() || answers[bet.id]?.trim() === saved}
+                        >
+                          {savingBetId === bet.id ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save'}
+                        </Button>
+                      </form>
+                    ) : (
+                      <div className="flex flex-wrap gap-2 relative">
+                        {savingBetId === bet.id && (
+                          <div className="absolute inset-0 flex items-center justify-center bg-background/50 rounded-lg z-10">
+                            <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                          </div>
+                        )}
+                        {getOptionsArray(bet.options).map((option) => (
+                          <button
+                            key={option}
+                            type="button"
+                            aria-pressed={answers[bet.id] === option}
+                            onClick={() => saveAnswer(bet.id, option)}
+                            disabled={savingBetId !== null}
+                            className={`pill-option ${answers[bet.id] === option ? 'pill-option-selected' : ''} ${
+                              savingBetId !== null ? 'opacity-50' : ''
+                            }`}
+                          >
+                            {option}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-          );
-        })}
+          </section>
+        ))}
       </div>
-
-    </div>
+    </AppScreen>
   );
 }

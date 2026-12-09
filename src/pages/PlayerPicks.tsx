@@ -3,12 +3,10 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useUser } from '@/hooks/useUser';
-import { PropBet, User, getOptionsArray } from '@/types/propBets';
+import { PropBet, User, getOptionsArray, groupByCategory, isCoquiQuestion } from '@/types/propBets';
 import { ArrowLeft, Check, X, Minus } from 'lucide-react';
-import bettingSlipBackground from '@/assets/betting-slip-background.png';
+import { AppScreen, ErrorScreen, LoadingScreen } from '@/components/AppScreen';
 import coquiGif from '@/assets/coqui-reference.gif';
-
-const COQUI_QUESTION_ID = 'c69a06a5-bc78-4148-9028-02c85e6468ff';
 
 interface UserAnswer {
   prop_bet_id: string;
@@ -24,12 +22,7 @@ export default function PlayerPicks() {
   const [propBets, setPropBets] = useState<PropBet[]>([]);
   const [answers, setAnswers] = useState<Record<string, UserAnswer>>({});
   const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    if (!userLoading && !user) {
-      navigate('/');
-    }
-  }, [user, userLoading, navigate]);
+  const [locked, setLocked] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -68,6 +61,13 @@ export default function PlayerPicks() {
           answersMap[a.prop_bet_id] = a;
         });
         setAnswers(answersMap);
+
+        const { data: settings } = await supabase
+          .from('app_settings')
+          .select('submissions_locked')
+          .eq('id', 'global')
+          .single();
+        setLocked(settings?.submissions_locked || false);
       } catch (error) {
         console.error('Error fetching player data:', error);
       } finally {
@@ -78,48 +78,33 @@ export default function PlayerPicks() {
     fetchData();
   }, [userId]);
 
-  const groupedBets = useMemo(() => {
-    const groups: Record<string, PropBet[]> = {};
-    propBets.forEach(bet => {
-      if (!groups[bet.category]) {
-        groups[bet.category] = [];
-      }
-      groups[bet.category].push(bet);
-    });
-    return groups;
-  }, [propBets]);
-
-  const categoryOrder = ['Pre-Game Props', 'Commercial Props', 'First Half Props', 'Apple Music Super Bowl Halftime Show ft. Bad Bunny Props', 'Second Half Props', 'Post-Game Props'];
+  const grouped = useMemo(() => groupByCategory(propBets), [propBets]);
 
   const getCorrectIcon = (isCorrect: boolean | null) => {
-    if (isCorrect === true) return <Check className="w-5 h-5 text-green-500" />;
-    if (isCorrect === false) return <X className="w-5 h-5 text-red-500" />;
-    return <Minus className="w-5 h-5 text-muted-foreground" />;
+    if (isCorrect === true) return <Check className="w-5 h-5 text-green-500 flex-shrink-0" aria-label="Correct" />;
+    if (isCorrect === false) return <X className="w-5 h-5 text-red-400 flex-shrink-0" aria-label="Wrong" />;
+    return <Minus className="w-5 h-5 text-muted-foreground flex-shrink-0" aria-label="Not graded yet" />;
   };
-
-  if (userLoading || isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-foreground text-xl">Loading...</div>
-      </div>
-    );
-  }
-
-  if (!player) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-foreground text-xl">Player not found</div>
-      </div>
-    );
-  }
 
   const isOwnPicks = user?.id === userId;
 
+  if (userLoading || isLoading) return <LoadingScreen label="Loading picks…" />;
+
+  const backButton = (
+    <Button variant="link" className="text-primary" onClick={() => navigate('/leaderboard')}>
+      Back to leaderboard
+    </Button>
+  );
+
+  if (!player) return <ErrorScreen message="We couldn't find that player.">{backButton}</ErrorScreen>;
+
+  // Other players' picks stay secret until the host locks submissions
+  if (!isOwnPicks && !locked) {
+    return <ErrorScreen message={`${player.name}'s picks are revealed at kickoff.`}>{backButton}</ErrorScreen>;
+  }
+
   return (
-    <div 
-      className="min-h-screen pb-8 bg-cover bg-center bg-fixed"
-      style={{ backgroundImage: `url(${bettingSlipBackground})` }}
-    >
+    <AppScreen className="pb-8">
       {/* Header */}
       <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm border-b border-accent/30 p-4">
         <div className="flex items-center gap-3">
@@ -128,6 +113,7 @@ export default function PlayerPicks() {
             size="icon"
             onClick={() => navigate('/leaderboard')}
             className="text-foreground"
+            aria-label="Back to leaderboard"
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>
@@ -135,17 +121,14 @@ export default function PlayerPicks() {
             <h1 className="text-xl font-bold text-foreground">
               {isOwnPicks ? 'Your Picks' : `${player.name}'s Picks`}
             </h1>
-            <p className="text-sm text-muted-foreground">{player.group_name} • {player.total_score} points</p>
+            <p className="text-sm text-muted-foreground">{player.group_name} • {player.total_score} {player.total_score === 1 ? 'point' : 'points'}</p>
           </div>
         </div>
       </div>
 
       {/* Picks by Category */}
       <div className="p-4 space-y-8">
-        {categoryOrder.map(category => {
-          const bets = groupedBets[category];
-          if (!bets) return null;
-
+        {grouped.map(({ category, bets }) => {
           return (
             <div key={category}>
               <h2 className="category-header">{category}</h2>
@@ -165,10 +148,10 @@ export default function PlayerPicks() {
                       </div>
                       
                       {/* Show Coqui GIF for the Coqui question */}
-                      {bet.id === COQUI_QUESTION_ID && (
-                        <img 
-                          src={coquiGif} 
-                          alt="Coqui reference" 
+                      {isCoquiQuestion(bet) && (
+                        <img
+                          src={coquiGif}
+                          alt="A coquí frog for reference" 
                           className="w-32 h-auto rounded-lg mb-3"
                         />
                       )}
@@ -194,7 +177,7 @@ export default function PlayerPicks() {
 
                       {/* Show correct answer if graded */}
                       {bet.correct_answer && userAnswer?.is_correct === false && (
-                        <p className="text-sm text-green-500 mt-2">
+                        <p className="text-sm text-green-400 mt-2">
                           Correct answer: {bet.correct_answer}
                         </p>
                       )}
@@ -206,6 +189,6 @@ export default function PlayerPicks() {
           );
         })}
       </div>
-    </div>
+    </AppScreen>
   );
 }

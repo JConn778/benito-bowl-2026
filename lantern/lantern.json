@@ -1,0 +1,9 @@
+{
+  "slug": "benito-bowl",
+  "title": "Benito Bowl",
+  "short": "Benito Bowl",
+  "blurb": "A phone-first prop-pick game for game-day parties. Everyone makes their picks, the host locks them at kickoff, and a live leaderboard settles the bragging rights.",
+  "tags": ["React", "TypeScript", "Supabase", "Realtime", "Mobile-first", "Party game"],
+  "date": "2026-02-08",
+  "cover": "cover.png"
+}

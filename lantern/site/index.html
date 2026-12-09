@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Benito Bowl</title>
+<meta name="description" content="A mobile-first prop-pick game for game-day parties: make your picks, lock them at kickoff, and watch a live leaderboard. Interactive demo.">
+<meta name="theme-color" content="#0f1b2a">
+<style>
+  :root {
+    --night: #0b1522;
+    --bay: #12233a;
+    --dusk: #1d3350;
+    --ink: #eef1f5;
+    --muted: #a9b6c7;
+    --lantern: #f2b65a;
+    --lantern-soft: #f7d49a;
+    --sand: #c1a378;
+    --line: rgba(242, 182, 90, 0.22);
+    --card: rgba(20, 36, 58, 0.72);
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --night: #f3eee6;
+      --bay: #e9e2d6;
+      --dusk: #ded4c4;
+      --ink: #1a2333;
+      --muted: #4f5a6b;
+      --lantern: #9a5d0d;
+      --lantern-soft: #7a4a0a;
+      --line: rgba(154, 93, 13, 0.25);
+      --card: rgba(255, 255, 255, 0.7);
+      color-scheme: light;
+    }
+  }
+  :root[data-theme="light"] {
+    --night: #f3eee6; --bay: #e9e2d6; --dusk: #ded4c4; --ink: #1a2333; --muted: #4f5a6b;
+    --lantern: #9a5d0d; --lantern-soft: #7a4a0a; --line: rgba(154,93,13,.25); --card: rgba(255,255,255,.7);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--night);
+    background-image:
+      radial-gradient(1200px 600px at 80% -10%, rgba(242,182,90,0.14), transparent 60%),
+      radial-gradient(900px 500px at -10% 30%, rgba(80,130,190,0.16), transparent 60%),
+      linear-gradient(180deg, var(--bay), var(--night) 70%);
+    background-attachment: fixed;
+    color: var(--ink);
+    font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--lantern-soft); }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--lantern); outline-offset: 3px; border-radius: 6px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+  .back { display: inline-flex; gap: .4rem; align-items: center; margin: 20px 0 0; font-size: .9rem; color: var(--muted); text-decoration: none; }
+  .back:hover { color: var(--lantern-soft); }
+
+  header.hero { padding: 36px 0 12px; }
+  .eyebrow { text-transform: uppercase; letter-spacing: .18em; font-size: .75rem; color: var(--lantern); margin: 0 0 8px; font-weight: 700; }
+  h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.05; margin: 0 0 12px; letter-spacing: -0.02em; }
+  h1 .glow { color: var(--lantern-soft); text-shadow: 0 0 28px rgba(242,182,90,.35); }
+  .lede { font-size: 1.15rem; color: var(--muted); max-width: 46ch; margin: 0 0 18px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0 0 8px; list-style: none; }
+  .tags li { border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; font-size: .82rem; color: var(--muted); }
+
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 40px; align-items: start; padding: 24px 0 40px; }
+  .phone-col { position: sticky; top: 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .phone {
+    width: 380px; height: 780px; max-width: 100%;
+    border-radius: 46px; padding: 12px;
+    background: linear-gradient(160deg, #2b3a4f, #111a26);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 30px 80px rgba(0,0,0,.55), 0 0 90px rgba(242,182,90,.12);
+  }
+  .phone iframe { width: 100%; height: 100%; border: 0; border-radius: 36px; background: #1E3141; display: block; }
+  .phone-actions { display: flex; gap: 14px; font-size: .9rem; flex-wrap: wrap; justify-content: center; }
+  .phone-actions button { background: none; border: 0; color: var(--lantern-soft); font: inherit; cursor: pointer; text-decoration: underline; padding: 0; }
+
+  h2 { font-size: 1.35rem; margin: 0 0 14px; letter-spacing: -0.01em; }
+  section + section { margin-top: 40px; }
+  ol.steps { list-style: none; padding: 0; margin: 0; counter-reset: s; display: grid; gap: 14px; }
+  ol.steps li {
+    counter-increment: s; display: grid; grid-template-columns: 110px 1fr; gap: 16px; align-items: center;
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px;
+    backdrop-filter: blur(6px);
+  }
+  ol.steps img { width: 110px; height: auto; border-radius: 12px; display: block; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+  ol.steps h3 { margin: 0 0 4px; font-size: 1.02rem; }
+  ol.steps h3::before { content: counter(s) ". "; color: var(--lantern); }
+  ol.steps p { margin: 0; color: var(--muted); font-size: .95rem; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 1rem; color: var(--lantern-soft); }
+  .card p, .card ul { margin: 0; color: var(--muted); font-size: .95rem; }
+  .card ul { padding-left: 1.1em; }
+  footer { border-top: 1px solid var(--line); padding: 20px 0 40px; color: var(--muted); font-size: .85rem; }
+  .only-mobile { display: none; }
+
+  @media (max-width: 900px) {
+    .stage { grid-template-columns: minmax(0,1fr); gap: 28px; }
+    .phone-col { position: static; order: -1; }
+    .phone { width: min(380px, 100%); height: min(760px, 82vh); }
+    .grid2 { grid-template-columns: minmax(0,1fr); }
+  }
+  @media (max-width: 480px) {
+    ol.steps li { grid-template-columns: 76px 1fr; gap: 12px; }
+    ol.steps img { width: 76px; }
+    .phone { border-radius: 34px; padding: 8px; }
+    .phone iframe { border-radius: 27px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .phone { animation: rise .8s ease-out both; }
+    @keyframes rise { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="../../">← Back to the bay</a>
+
+    <header class="hero">
+      <p class="eyebrow">Party game · Web app</p>
+      <h1>Benito <span class="glow">Bowl</span></h1>
+      <p class="lede">A phone-first prop-pick game for game-day parties. Everyone makes their picks, the host locks them at kickoff, and a live leaderboard settles the bragging rights.</p>
+      <ul class="tags" aria-label="Tags">
+        <li>React</li><li>TypeScript</li><li>Supabase</li><li>Realtime</li><li>Mobile-first</li><li>Tailwind</li>
+      </ul>
+    </header>
+
+    <div class="stage">
+      <div>
+        <section aria-labelledby="how">
+          <h2 id="how">Try it: one game, start to finish</h2>
+          <ol class="steps">
+            <li>
+              <img src="img/screen-join.png" alt="Join screen with a name field and group pills" width="390" height="780" loading="lazy">
+              <div><h3>Join with a name and a group</h3><p>No accounts or passwords. Join an existing group or start your own, like "Office Pool". Use the same name later to pick up where you left off.</p></div>
+            </li>
+            <li>
+              <img src="img/screen-picks.png" alt="Betting slip with pill-style answers and a progress bar" width="390" height="780" loading="lazy">
+              <div><h3>Fill in the slip</h3><p>Twenty-five props across pre-game, commercials, halftime and the final whistle. Tap a pill or type an answer. The bar tracks how many you have left.</p></div>
+            </li>
+            <li>
+              <img src="img/screen-hidden.png" alt="Leaderboard with other players blurred until kickoff" width="390" height="780" loading="lazy">
+              <div><h3>No peeking before kickoff</h3><p>Other players stay blurred, and their picks stay hidden, until the host locks submissions. Open <strong>Host</strong> on the right edge of the demo and choose <em>Kick off</em>.</p></div>
+            </li>
+            <li>
+              <img src="img/screen-leaderboard.png" alt="Graded leaderboard with scores and each player's pick to win" width="390" height="780" loading="lazy">
+              <div><h3>Grade it live</h3><p>As the game plays out the host taps the right answers and everyone is re-scored instantly. In the demo, <em>Final whistle</em> grades with a sample answer key.</p></div>
+            </li>
+            <li>
+              <img src="img/screen-results.png" alt="A player's picks marked right and wrong" width="390" height="780" loading="lazy">
+              <div><h3>Pick through the wreckage</h3><p>Tap anyone to see every pick marked right or wrong. Your group or everyone, it's one toggle.</p></div>
+            </li>
+          </ol>
+        </section>
+
+        <section aria-labelledby="inside">
+          <h2 id="inside">What's inside</h2>
+          <div class="grid2">
+            <div class="card">
+              <h3>Built for a living room</h3>
+              <p>Big tap targets, a sticky progress bar and a single thumb-reachable action. Made to be passed around a couch on a phone.</p>
+            </div>
+            <div class="card">
+              <h3>Host panel</h3>
+              <p>A password-protected panel to lock picks, add or remove questions, set answers and remove players. Grading runs server-side.</p>
+            </div>
+            <div class="card">
+              <h3>Supabase backend</h3>
+              <ul>
+                <li>Postgres tables with row-level security</li>
+                <li>Edge functions for joining, submitting and grading</li>
+                <li>Realtime scores on the leaderboard</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>Halftime side quests</h3>
+              <p>Bad Bunny fun facts and lyric flashcards to learn a little Spanish. Finish them to earn badges next to your name.</p>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="demo-note">
+          <h2 id="demo-note">About this demo</h2>
+          <p style="color:var(--muted);margin:0">This is the real app's code, built with a small in-browser stand-in for the database, so nothing leaves your device. The players are fictional, and the answer key is a sample, not real results. Logos and photos from the original party are replaced with simple artwork.</p>
+        </section>
+      </div>
+
+      <div class="phone-col">
+        <div class="phone">
+          <iframe id="demo" src="demo/index.html" title="Benito Bowl interactive demo" loading="lazy"></iframe>
+        </div>
+        <div class="phone-actions">
+          <a href="demo/index.html" target="_blank" rel="noopener">Open full screen ↗</a>
+          <button type="button" id="restart">Restart demo</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>Benito Bowl · a game-day party app. Demo data is fictional.</footer>
+  </div>
+<script>
+  document.getElementById('restart').addEventListener('click', function () {
+    try {
+      ['benito-bowl-demo-db-v1', 'sb60_user', 'badBunnySeenFacts'].forEach(function (k) { localStorage.removeItem(k); });
+    } catch (e) { /* storage unavailable */ }
+    var f = document.getElementById('demo');
+    f.src = 'demo/index.html#/';
+    try { f.contentWindow.location.reload(); } catch (e) { /* ignore */ }
+  });
+</script>
+</body>
+</html>

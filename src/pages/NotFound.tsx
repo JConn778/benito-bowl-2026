@@ -1,24 +1,18 @@
-import { useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { Link } from "react-router-dom";
+import { AppScreen } from "@/components/AppScreen";
 
-const NotFound = () => {
-  const location = useLocation();
-
-  useEffect(() => {
-    console.error("404 Error: User attempted to access non-existent route:", location.pathname);
-  }, [location.pathname]);
-
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-muted">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">404</h1>
-        <p className="mb-4 text-xl text-muted-foreground">Oops! Page not found</p>
-        <a href="/" className="text-primary underline hover:text-primary/90">
-          Return to Home
-        </a>
+const NotFound = () => (
+  <AppScreen>
+    <main className="min-h-screen flex items-center justify-center p-4">
+      <div className="glass-card rounded-xl p-8 text-center space-y-3">
+        <h1 className="text-4xl font-black text-primary">404</h1>
+        <p className="text-foreground text-lg">That play isn't in the book.</p>
+        <Link to="/" className="inline-block text-primary underline hover:text-primary/90">
+          Back to the start
+        </Link>
       </div>
-    </div>
-  );
-};
+    </main>
+  </AppScreen>
+);
 
 export default NotFound;
