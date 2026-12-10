@@ -3,10 +3,10 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { backend } from '@/game/store';
 import { useUser } from '@/hooks/useUser';
-import { PropBet, User, getOptionsArray, groupByCategory, isCoquiQuestion } from '@/types/propBets';
+import { PropBet, User, getOptionsArray, groupByCategory } from '@/types/propBets';
 import { ArrowLeft, Check, X, Minus } from 'lucide-react';
 import { AppScreen, ErrorScreen, LoadingScreen } from '@/components/AppScreen';
-import coquiGif from '@/assets/coqui-reference.gif';
+import { content } from '@/content/party';
 
 interface UserAnswer {
   prop_bet_id: string;
@@ -147,12 +147,8 @@ export default function PlayerPicks() {
                         {hasAnswer && getCorrectIcon(userAnswer.is_correct)}
                       </div>
                       
-                      {/* Show Coqui GIF for the Coqui question */}
-                      {isCoquiQuestion(bet) && (
-                        <img
-                          src={coquiGif}
-                          alt="A coquí frog for reference" 
-                          className="w-32 h-auto rounded-lg mb-3"
+                      {content.questionPicture?.matches(bet.question_text) && (
+                      <img src={content.questionPicture.src} alt={content.questionPicture.alt} className="w-32 h-auto rounded-lg mb-3"
                         />
                       )}
                       

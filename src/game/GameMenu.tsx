@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Settings2, X, Lock, Unlock, Flag, RotateCcw, Shield, PartyPopper, LayoutDashboard, Send, LogOut } from 'lucide-react';
 import { game } from './store';
+import { content } from '@/content/party';
 import { SharePanel } from './LinkScreens';
 import { useGameVersion } from './useGameVersion';
 
 const forgetPlayer = () => {
   try {
-    localStorage.removeItem('sb60_user');
-    localStorage.removeItem('badBunnySeenFacts');
+    localStorage.removeItem(content.userKey);
+    localStorage.removeItem(`${content.storagePrefix}-seen-facts`);
   } catch {
     /* ignore */
   }

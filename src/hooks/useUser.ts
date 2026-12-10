@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { User } from '@/types/propBets';
+import { content } from '@/content/party';
 
-const USER_STORAGE_KEY = 'sb60_user';
+const USER_STORAGE_KEY = content.userKey;
 
 // Storage can be unavailable (private mode, blocked site data), so every
 // access is guarded; the player just has to re-join in that case.

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Copy, Share2, Check, Lock, Unlock, ListChecks, Trophy, UserPlus, Link2, Loader2, PartyPopper, Play, Users } from 'lucide-react';
 import Login from '@/pages/Login';
 import loginBackground from '@/assets/login-background.png';
+import { content } from '@/content/party';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -111,7 +112,7 @@ const reloadTo = (hash: string) => {
 
 const forgetPlayer = () => {
   try {
-    localStorage.removeItem('sb60_user');
+    localStorage.removeItem(content.userKey);
   } catch {
     /* ignore */
   }
@@ -128,7 +129,7 @@ function StartScreen() {
       className="min-h-screen flex flex-col items-center mx-auto w-full max-w-[480px] sm:shadow-2xl"
       style={{ backgroundImage: `url(${loginBackground})`, backgroundSize: 'cover', backgroundPosition: 'center top', backgroundColor: '#1E3141' }}
     >
-      <h1 className="sr-only">Benito Bowl: game-day prop picks</h1>
+      <h1 className="sr-only">{content.appName}: {content.tagline}</h1>
       <div className="w-full max-w-[320px] px-4 mt-[30vh] pb-10 space-y-3">
         <Button className={`${big} btn-gold`} onClick={() => navigate('/host/new')}>
           <PartyPopper className="w-5 h-5 mr-2" aria-hidden="true" /> Host a game
@@ -390,7 +391,7 @@ function useDecoded<T>(validate: (raw: unknown) => T | null) {
 
 const forget = () => {
   try {
-    localStorage.removeItem('sb60_user');
+    localStorage.removeItem(content.userKey);
   } catch {
     /* ignore */
   }
