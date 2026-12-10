@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Benito Bowl</title>
-<meta name="description" content="A mobile-first prop-pick game for game-day parties: make your picks, lock them at kickoff, and watch a live leaderboard. Interactive demo.">
+<meta name="description" content="A mobile-first prop-pick game for game-day parties: make your picks, lock them at kickoff, and watch a live leaderboard. Play it right here.">
 <meta name="theme-color" content="#0f1b2a">
 <style>
   :root {
@@ -132,7 +132,7 @@
     <div class="stage">
       <div>
         <section aria-labelledby="how">
-          <h2 id="how">Try it: one game, start to finish</h2>
+          <h2 id="how">How a game goes</h2>
           <ol class="steps">
             <li>
               <img src="img/screen-join.png" alt="Join screen with a name field and group pills" width="390" height="780" loading="lazy">
@@ -144,11 +144,11 @@
             </li>
             <li>
               <img src="img/screen-hidden.png" alt="Leaderboard with other players blurred until kickoff" width="390" height="780" loading="lazy">
-              <div><h3>No peeking before kickoff</h3><p>Other players stay blurred, and their picks stay hidden, until the host locks submissions. Open <strong>Host</strong> on the right edge of the demo and choose <em>Kick off</em>.</p></div>
+              <div><h3>No peeking before kickoff</h3><p>Other players stay blurred, and their picks stay hidden, until the host locks submissions. Open <strong>Host</strong> on the right edge of the app and choose <em>Kick off</em>.</p></div>
             </li>
             <li>
               <img src="img/screen-leaderboard.png" alt="Graded leaderboard with scores and each player's pick to win" width="390" height="780" loading="lazy">
-              <div><h3>Grade it live</h3><p>As the game plays out the host taps the right answers and everyone is re-scored instantly. In the demo, <em>Final whistle</em> grades with a sample answer key.</p></div>
+              <div><h3>Grade it live</h3><p>As the game plays out the host taps the right answers and everyone is re-scored instantly. In the sample game, <em>Final whistle</em> grades with a made-up answer key.</p></div>
             </li>
             <li>
               <img src="img/screen-results.png" alt="A player's picks marked right and wrong" width="390" height="780" loading="lazy">
@@ -183,27 +183,38 @@
           </div>
         </section>
 
-        <section aria-labelledby="demo-note">
-          <h2 id="demo-note">About this demo</h2>
-          <p style="color:var(--muted);margin:0">This is the real app's code, built with a small in-browser stand-in for the database, so nothing leaves your device. The players are fictional, and the answer key is a sample, not real results. Logos and photos from the original party are replaced with simple artwork.</p>
+        <section aria-labelledby="party">
+          <h2 id="party">Run it at your party</h2>
+          <div class="grid2">
+            <div class="card">
+              <h3>Pass the phone</h3>
+              <p>Open <strong>Host</strong> on the right edge of the app and choose <em>Start a real game</em>. It clears the sample players and keeps the questions. Each guest joins and makes picks, then taps <em>switch player</em> and hands the phone on.</p>
+            </div>
+            <div class="card">
+              <h3>Call the game</h3>
+              <p>At kickoff, lock picks from the Host tab. As plays happen, open the host panel (password <code>demo</code>) and tap the right answers. The leaderboard re-scores instantly, and you can add your own questions there too.</p>
+            </div>
+          </div>
+          <p style="color:var(--muted);margin:14px 0 0">Everything is saved in this browser on this device; nothing is sent anywhere. The sample players are fictional and their answer key is made up. Shared play across several phones needs a server and isn't switched on here yet.</p>
         </section>
       </div>
 
       <div class="phone-col">
         <div class="phone">
-          <iframe id="demo" src="demo/index.html" title="Benito Bowl interactive demo" loading="lazy"></iframe>
+          <iframe id="demo" src="demo/index.html" title="Benito Bowl, playable in the page" loading="lazy"></iframe>
         </div>
         <div class="phone-actions">
           <a href="demo/index.html" target="_blank" rel="noopener">Open full screen ↗</a>
-          <button type="button" id="restart">Restart demo</button>
+          <button type="button" id="restart">Reset to the sample game</button>
         </div>
       </div>
     </div>
 
-    <footer>Benito Bowl · a game-day party app. Demo data is fictional.</footer>
+    <footer>Benito Bowl · a game-day party app · sample players are fictional · <a href="../../">back to the bay</a></footer>
   </div>
 <script>
   document.getElementById('restart').addEventListener('click', function () {
+    if (!confirm('Reset to the sample game? Any game saved on this device is cleared.')) return;
     try {
       ['benito-bowl-demo-db-v1', 'sb60_user', 'badBunnySeenFacts'].forEach(function (k) { localStorage.removeItem(k); });
     } catch (e) { /* storage unavailable */ }

@@ -32,7 +32,7 @@ function mulberry32(a: number) {
   };
 }
 
-function seed(): DB {
+function seed(withSamplePlayers = true): DB {
   const rand = mulberry32(60);
   const prop_bets = DEMO_QUESTIONS.map((q, i) => ({
     id: `q${i + 1}`,
@@ -44,7 +44,7 @@ function seed(): DB {
     sort_order: i + 1,
     created_at: now(),
   }));
-  const users = DEMO_PLAYERS.map((p, i) => ({
+  const users = (withSamplePlayers ? DEMO_PLAYERS : []).map((p, i) => ({
     id: `p${i + 1}`,
     name: p.name,
     group_name: p.group_name,
@@ -308,6 +308,12 @@ export const demo = {
       if (q) b.correct_answer = q.sample_answer;
     });
     regradeAll();
+    persist(['users', 'prop_bets', 'user_answers', 'app_settings']);
+  },
+  hasSamplePlayers: () => db.users.some((u) => /^p\d+$/.test(u.id)),
+  /** An empty game for a real party on one device: same questions, no sample players. */
+  startFresh() {
+    db = seed(false);
     persist(['users', 'prop_bets', 'user_answers', 'app_settings']);
   },
   reset() {
