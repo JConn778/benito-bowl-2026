@@ -22,6 +22,19 @@ const queryClient = new QueryClient();
 const IS_DEMO = import.meta.env.VITE_DEMO === "true";
 const Router = IS_DEMO ? HashRouter : BrowserRouter;
 const DemoBar = IS_DEMO ? lazy(() => import("./demo/DemoBar")) : null;
+// Linked games (no server): join / picks / results links and the host's dashboard.
+// Gated on the build-time flag so the real app build drops them entirely.
+const pick = (name: "HostNew" | "HostDashboard" | "JoinLink" | "PicksLink" | "ResultsLink") =>
+  lazy(() => import("./demo/LinkScreens").then((m) => ({ default: m[name] })));
+const demoScreens = IS_DEMO
+  ? {
+      "/host/new": pick("HostNew"),
+      "/host": pick("HostDashboard"),
+      "/j/:data": pick("JoinLink"),
+      "/p/:data": pick("PicksLink"),
+      "/r/:data": pick("ResultsLink"),
+    }
+  : {};
 
 // Protected route wrapper
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -60,6 +73,9 @@ const App = () => (
           } />
           <Route path="/player/:userId" element={<PlayerPicks />} />
           <Route path="/admin" element={<Admin />} />
+          {Object.entries(demoScreens).map(([path, Screen]) => (
+            <Route key={path} path={path} element={<Suspense fallback={<LoadingScreen />}><Screen /></Suspense>} />
+          ))}
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

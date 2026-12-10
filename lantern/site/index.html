@@ -89,6 +89,7 @@
   ol.steps img { width: 110px; height: auto; border-radius: 12px; display: block; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
   ol.steps h3 { margin: 0 0 4px; font-size: 1.02rem; }
   ol.steps h3::before { content: counter(s) ". "; color: var(--lantern); }
+  ol.steps.party li { grid-template-columns: 1fr; }
   ol.steps p { margin: 0; color: var(--muted); font-size: .95rem; }
   .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
@@ -123,9 +124,9 @@
     <header class="hero">
       <p class="eyebrow">Party game · Web app</p>
       <h1>Benito <span class="glow">Bowl</span></h1>
-      <p class="lede">A phone-first prop-pick game for game-day parties. Everyone makes their picks, the host locks them at kickoff, and a live leaderboard settles the bragging rights.</p>
+      <p class="lede">A phone-first prop-pick game for game-day parties. Everyone makes their picks, the host locks them at kickoff, and a live leaderboard settles the bragging rights. No accounts and no server: the game travels by link.</p>
       <ul class="tags" aria-label="Tags">
-        <li>React</li><li>TypeScript</li><li>Supabase</li><li>Realtime</li><li>Mobile-first</li><li>Tailwind</li>
+        <li>React</li><li>TypeScript</li><li>No server</li><li>QR links</li><li>Mobile-first</li><li>Tailwind</li>
       </ul>
     </header>
 
@@ -166,14 +167,14 @@
             </div>
             <div class="card">
               <h3>Host panel</h3>
-              <p>A password-protected panel to lock picks, add or remove questions, set answers and remove players. Grading runs server-side.</p>
+              <p>Lock picks, add or remove questions, set answers and remove players. Whoever creates the game is the host, so there's no password.</p>
             </div>
             <div class="card">
-              <h3>Supabase backend</h3>
+              <h3>No server, just links</h3>
               <ul>
-                <li>Postgres tables with row-level security</li>
-                <li>Edge functions for joining, submitting and grading</li>
-                <li>Realtime scores on the leaderboard</li>
+                <li>The game travels inside links: compressed, and only in the part after <code>#</code>, which is never sent to a server</li>
+                <li>Every link is checked and size-capped when opened</li>
+                <li>The original party ran the same app on Supabase</li>
               </ul>
             </div>
             <div class="card">
@@ -185,17 +186,13 @@
 
         <section aria-labelledby="party">
           <h2 id="party">Run it at your party</h2>
-          <div class="grid2">
-            <div class="card">
-              <h3>Pass the phone</h3>
-              <p>Open <strong>Host</strong> on the right edge of the app and choose <em>Start a real game</em>. It clears the sample players and keeps the questions. Each guest joins and makes picks, then taps <em>switch player</em> and hands the phone on.</p>
-            </div>
-            <div class="card">
-              <h3>Call the game</h3>
-              <p>At kickoff, lock picks from the Host tab. As plays happen, open the host panel (password <code>demo</code>) and tap the right answers. The leaderboard re-scores instantly, and you can add your own questions there too.</p>
-            </div>
-          </div>
-          <p style="color:var(--muted);margin:14px 0 0">Everything is saved in this browser on this device; nothing is sent anywhere. The sample players are fictional and their answer key is made up. Shared play across several phones needs a server and isn't switched on here yet.</p>
+          <ol class="steps party">
+            <li><div><h3>Host a game</h3><p>Open <strong>Host</strong> on the right edge of the app and choose <em>Host a real game</em>. Your phone becomes the host.</p></div></li>
+            <li><div><h3>Share the invite</h3><p>Players scan the QR code or open the join link on their own phones. They pick a name and group and fill in the slip.</p></div></li>
+            <li><div><h3>Collect picks</h3><p>Each player gets a "send to host" link and QR code. Open it on the host's phone to add them. Resending replaces their old picks until you lock at kickoff.</p></div></li>
+            <li><div><h3>Call it, then share results</h3><p>Tap the right answers as the game goes. Then send everyone the results link so they can see the leaderboard and their graded picks.</p></div></li>
+          </ol>
+          <p style="color:var(--muted);margin:14px 0 0"><strong style="color:var(--ink)">The trade-off:</strong> there are no accounts and no server. The leaderboard lives on the host's phone, and players see the standings when the host sends a results link. Use the same phone and browser for the whole game. The sample game's players are fictional and its answer key is made up.</p>
         </section>
       </div>
 
