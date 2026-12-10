@@ -1,4 +1,4 @@
-import { Json } from '@/integrations/supabase/types';
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export interface PropBet {
   id: string;

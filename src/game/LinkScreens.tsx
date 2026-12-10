@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Copy, Share2, Check, Lock, Unlock, ListChecks, Trophy, UserPlus, Link2, Loader2 } from 'lucide-react';
+import { Copy, Share2, Check, Lock, Unlock, ListChecks, Trophy, UserPlus, Link2, Loader2, PartyPopper, Play, Users } from 'lucide-react';
+import Login from '@/pages/Login';
+import loginBackground from '@/assets/login-background.png';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { AppScreen, ErrorScreen, LoadingScreen } from '@/components/AppScreen';
 import qrcode from './vendor/qrcode';
 import { decodePayload, extractData, validateGame, validatePicks, validateResults, LIMITS } from './linkCodec';
-import { game } from './supabaseDemo';
+import { game } from './store';
 import { useGameVersion } from './useGameVersion';
 
 const navy = { backgroundColor: '#1E3141' };
@@ -100,6 +102,80 @@ function Card({ icon, title, children }: { icon: React.ReactNode; title: string;
   );
 }
 
+// ---------- start screen ----------
+
+const reloadTo = (hash: string) => {
+  window.location.hash = hash;
+  window.location.reload();
+};
+
+const forgetPlayer = () => {
+  try {
+    localStorage.removeItem('sb60_user');
+  } catch {
+    /* ignore */
+  }
+};
+
+function StartScreen() {
+  const navigate = useNavigate();
+  const hosted = game.hostedGame();
+  const joined = game.joinedGame();
+  const big = 'w-full h-14 text-lg font-bold rounded-xl shadow-lg';
+  return (
+    <div className="min-h-screen" style={{ background: 'linear-gradient(180deg, #16283a, #1d1a18)' }}>
+    <main
+      className="min-h-screen flex flex-col items-center mx-auto w-full max-w-[480px] sm:shadow-2xl"
+      style={{ backgroundImage: `url(${loginBackground})`, backgroundSize: 'cover', backgroundPosition: 'center top', backgroundColor: '#1E3141' }}
+    >
+      <h1 className="sr-only">Benito Bowl: game-day prop picks</h1>
+      <div className="w-full max-w-[320px] px-4 mt-[30vh] pb-10 space-y-3">
+        <Button className={`${big} btn-gold`} onClick={() => navigate('/host/new')}>
+          <PartyPopper className="w-5 h-5 mr-2" aria-hidden="true" /> Host a game
+        </Button>
+        {hosted && (
+          <Button className={`${big} text-white`} style={navy} onClick={() => { game.resumeHostedGame(); forgetPlayer(); reloadTo('#/host'); }}>
+            <Play className="w-5 h-5 mr-2" aria-hidden="true" /> <span className="truncate">Resume “{hosted.title}”</span>
+          </Button>
+        )}
+        {joined && (
+          <Button className={`${big} text-white`} style={navy} onClick={() => { game.resumeJoinedGame(); reloadTo(joined.hasResults ? '#/leaderboard' : '#/'); }}>
+            <Users className="w-5 h-5 mr-2" aria-hidden="true" /> <span className="truncate">Back to “{joined.title}”</span>
+          </Button>
+        )}
+        <p className="text-white text-center text-sm drop-shadow pt-1">Got an invite? Open the link your host sent you.</p>
+
+        <details className="glass-card rounded-xl p-4 text-sm text-foreground mt-4">
+          <summary className="font-semibold cursor-pointer">How it works</summary>
+          <ol className="list-decimal pl-5 space-y-1.5 mt-3 text-muted-foreground">
+            <li>The host creates a game and shares the invite link or QR code.</li>
+            <li>Everyone makes picks on their own phone and sends them back with their own link. Or pass one phone around.</li>
+            <li>The host locks picks at kickoff and taps the right answers as the game goes.</li>
+            <li>The host shares a results link so everyone sees the leaderboard and their graded picks.</li>
+          </ol>
+          <p className="mt-3 text-muted-foreground">
+            No accounts and no server. Games are saved in this browser, and the leaderboard lives on the host's phone.
+          </p>
+        </details>
+        <button
+          type="button"
+          className="w-full text-white/90 underline text-sm drop-shadow pt-2"
+          onClick={() => { game.toSample(true); forgetPlayer(); reloadTo('#/'); }}
+        >
+          Try it with sample players
+        </button>
+      </div>
+    </main>
+    </div>
+  );
+}
+
+/** "/" shows the start screen until this device has a game, then the join screen. */
+export function Root() {
+  useGameVersion();
+  return game.mode() === 'none' ? <StartScreen /> : <Login />;
+}
+
 // ---------- host: create ----------
 
 export function HostNew() {
@@ -143,7 +219,8 @@ export function HostNew() {
           <p className="text-xs text-muted-foreground">Or lock picks yourself at kickoff.</p>
         </div>
         <p className="text-xs text-muted-foreground">
-          Starts with the standard 25 questions. To change them, edit them in the host panel before you share the invite.
+          Starts with 25 ready-made questions. You can edit, reorder, add or import your own (CSV) in the host panel; do that before you
+          share the invite. To play on one phone, make picks here and tap “switch player” to pass it on.
         </p>
         <Button type="submit" className="w-full h-12 btn-gold text-base">Create game</Button>
         <button type="button" onClick={() => navigate(-1)} className="w-full text-sm text-muted-foreground underline">Cancel</button>

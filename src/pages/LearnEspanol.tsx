@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, Sparkles, Music } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/game/store';
 import { useUser } from '@/hooks/useUser';
 import { AppScreen } from '@/components/AppScreen';
 
@@ -82,7 +82,7 @@ export default function LearnEspanol() {
       // All seen, unlock achievement then reset
       if (user) {
         try {
-          await supabase.functions.invoke('unlock-achievement', {
+          await backend.functions.invoke('unlock-achievement', {
             body: { user_id: user.id, achievement: 'spanish_complete' }
           });
         } catch (error) {

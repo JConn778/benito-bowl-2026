@@ -1,45 +1,41 @@
 # Benito Bowl
 
-A mobile-first prop-pick game for game-day parties. Guests join with a name and a group, fill in a slip of prop questions, and the host locks picks at kickoff. As the game plays out the host sets the right answers, and a live leaderboard re-scores everyone instantly.
+A mobile-first prop-pick game for game-day parties. The host creates a game and shares an invite link or QR code. Everyone makes their picks on their own phone (or passes one phone around), the host locks picks at kickoff and taps the right answers as the game goes, and a live leaderboard settles the bragging rights.
 
-Built with React, TypeScript, Tailwind and shadcn/ui on a Supabase backend (Postgres with row-level security, edge functions and Realtime). Originally built in [Lovable](https://lovable.dev).
+Built with React, TypeScript, Tailwind and shadcn/ui. **There is no server, no database and no accounts.** Games are saved in the browser (localStorage), and data moves between phones inside links:
 
-## How a game works
+| Link | From → to | Carries |
+|---|---|---|
+| `#/j/…` join | host → players | the game: questions, groups, kickoff time |
+| `#/p/…` picks | player → host | game id, name, group, picks, badges |
+| `#/r/…` results | host → everyone | answer key, standings, everyone's picks |
 
-1. **Join**: players enter a name and pick a group, or create one (e.g. "Office Pool"). There are no accounts. The same name and group signs you back in.
-2. **Pick**: every question is a tap-to-choose pill or a short text answer. Picks can be changed until kickoff.
-3. **Kickoff**: the host locks submissions in the host panel (`/admin`). Until then other players' names and picks stay hidden.
-4. **Grade**: the host taps the correct answer for each question as it happens. Scores update live on the leaderboard.
+Link data is compact JSON, deflate-compressed and base64url-encoded, and it lives only in the URL `#fragment`, which browsers never send to a server. Everything read from a link is validated and capped. The trade-off is that the leaderboard lives on the host's phone, and players see the standings when the host sends a results link.
 
-Side quests: Bad Bunny fun facts and lyric flashcards earn badges next to your name.
+## Features
 
-## Running your own
+- Start screen: host a game, open an invite, or try it with sample players
+- Groups (suggested by the host or created by players) and an optional time when picks close
+- Host panel: lock picks; add, edit, reorder, delete or import questions from CSV; set answers with instant re-grading; remove players
+- Leaderboard by group or everyone, and each player's graded picks
+- Halftime side quests: Bad Bunny fun facts and lyric flashcards, with badges next to your name
+
+## Development
 
 ```sh
 npm i
 npm run dev
+npm run build   # static output in dist/, works from any folder
 ```
 
-You need a Supabase project:
+The app's data layer is `src/game/store.ts`, and the link format is in `src/game/linkCodec.ts`.
 
-1. Apply the SQL in `supabase/migrations/` (it creates the tables, policies and a starter question set).
-2. Deploy the edge functions in `supabase/functions/`.
-3. Set these function secrets:
-   - `ADMIN_PASSWORD` (required): the password for the host panel at `/admin`.
-   - `ADMIN_NOTIFY_EMAIL` and `RESEND_API_KEY` (optional): get an email when someone submits picks for the first time.
-4. Put your project URL and publishable key in `.env` as `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+## Lantern Bay build
 
-Questions can be added and removed from the host panel. Categories appear in the order of their first question.
-
-## Lantern Bay build (no server)
-
-`lantern/` holds a static build of this app for the Lantern Bay portfolio, where it is served at `/projects/benito-bowl/`. It uses the same pages with an in-browser stand-in for Supabase (`src/demo/`). It has no accounts, no passwords and no server:
-
-- **Sample game:** one device against fictional players, with a sample answer key.
-- **Linked game:** the host's phone creates the game and shares a join link and QR code. Each player's picks come back as a "send to host" link. The host grades the game and shares a results link. Game data travels compressed in the URL `#fragment`, never in a query string, and every link is validated when it's opened. The leaderboard lives on the host's phone.
+`lantern/site/` is the same app built for the Lantern Bay portfolio, served at `/projects/benito-bowl/`. League and brand logos and photos are swapped for original artwork:
 
 ```sh
-npx vite build --config lantern/vite.demo.config.ts
+npx vite build --config lantern/vite.config.ts
 ```
 
-The output in `lantern/site/demo/` is committed. Rebuild it when the app changes.
+The output is committed (`cover.png` there is kept). Rebuild it when the app changes. `lantern/site/demo/` only redirects old links.

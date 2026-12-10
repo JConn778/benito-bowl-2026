@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useUser } from '@/hooks/useUser';
 import { ArrowLeft, Sparkles } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/game/store';
 import { AppScreen, LoadingScreen } from '@/components/AppScreen';
 
 const FUN_FACTS = [
@@ -69,7 +69,7 @@ export default function FunFacts() {
       // Unlock achievement
       if (user) {
         try {
-          await supabase.functions.invoke('unlock-achievement', {
+          await backend.functions.invoke('unlock-achievement', {
             body: { user_id: user.id, achievement: 'fun_facts_complete' }
           });
         } catch (error) {

@@ -1,16 +1,15 @@
-/* In-browser stand-in for the Supabase client, used only by the static
- * Lantern Bay build (lantern/vite.demo.config.ts aliases
- * "@/integrations/supabase/client" to this file). It implements the query
- * shapes the app uses plus its edge functions, so the real pages run with no
- * server, keys or accounts.
+/* The app's data layer. There is no server: everything lives in this browser
+ * (localStorage), and data moves between phones inside links (linkCodec.ts).
+ * It keeps a small query interface (from().select().eq()...,
+ * functions.invoke) because that's what the pages were written against.
  *
- * Each device holds one active game "slot" in localStorage:
- *   sample  a single-device game against fictional players (the default)
+ * Each device holds one active game "slot":
+ *   none    no game yet: the start screen (the default for a new visitor)
+ *   sample  a single-device game against fictional players, to try it out
  *   host    a real game this device created; it collects players' picks
  *           from links and does the grading
- *   player  a game joined from the host's link; picks go back by link
- * Moving data between phones is done with links (see linkCodec.ts). */
-import { DEMO_PLAYERS, DEMO_QUESTIONS, DEMO_TEXT_GUESSES } from './demoData';
+ *   player  a game joined from the host's link; picks go back by link */
+import { SAMPLE_PLAYERS, SAMPLE_QUESTIONS, SAMPLE_TEXT_GUESSES } from './sampleData';
 import {
   AnswerMap, GameDef, LIMITS, PicksPayload, ResultsPayload, buildLink, cleanText, newGameId,
 } from './linkCodec';
@@ -22,7 +21,7 @@ interface DB {
   user_answers: Row[];
   app_settings: Row[];
 }
-export type Mode = 'sample' | 'host' | 'player';
+export type Mode = 'none' | 'sample' | 'host' | 'player';
 interface Meta {
   mode: Mode;
   gameId: string | null;
@@ -39,8 +38,10 @@ interface Slot {
 }
 
 const ACTIVE_KEY = 'benito-bowl-active';
-const SAMPLE_KEY = 'benito-bowl-demo-db-v1';
-const slotKey = (mode: Mode, id: string | null) => (mode === 'sample' ? SAMPLE_KEY : `benito-bowl-${mode}-${id}`);
+const SAMPLE_KEY = 'benito-bowl-demo-db-v1'; // key name kept so saved sample games survive
+const NONE_KEY = 'none';
+const slotKey = (mode: Mode, id: string | null) =>
+  mode === 'none' ? NONE_KEY : mode === 'sample' ? SAMPLE_KEY : `benito-bowl-${mode}-${id}`;
 const LATENCY_MS = 150;
 
 let seq = 0;
@@ -89,7 +90,7 @@ function mulberry32(a: number) {
 const settingsRow = () => [{ id: 'global', submissions_locked: false, updated_at: now() }];
 
 function presetQuestions(): Row[] {
-  return DEMO_QUESTIONS.map((q, i) => ({
+  return SAMPLE_QUESTIONS.map((q, i) => ({
     id: `q${i + 1}`,
     question_text: q.question_text,
     options: q.options,
@@ -118,15 +119,15 @@ function questionsFromGame(g: GameDef): Row[] {
 function sampleSlot(): Slot {
   const rand = mulberry32(60);
   const prop_bets = presetQuestions();
-  const users = DEMO_PLAYERS.map((p, i) => ({
+  const users = SAMPLE_PLAYERS.map((p, i) => ({
     id: `p${i + 1}`, name: p.name, group_name: p.group_name, total_score: 0, achievements: p.achievements || [], created_at: now(),
   }));
   const user_answers: Row[] = [];
   users.forEach((u) => {
-    DEMO_QUESTIONS.forEach((q, qi) => {
+    SAMPLE_QUESTIONS.forEach((q, qi) => {
       let answer: string;
       if (q.is_text_input) {
-        const guesses = DEMO_TEXT_GUESSES[qi] || [q.sample_answer];
+        const guesses = SAMPLE_TEXT_GUESSES[qi] || [q.sample_answer];
         answer = guesses[Math.floor(rand() * guesses.length)];
       } else {
         answer = rand() < 0.45 ? q.sample_answer : q.options[Math.floor(rand() * q.options.length)];
@@ -137,6 +138,13 @@ function sampleSlot(): Slot {
   return {
     meta: { mode: 'sample', gameId: null, title: 'Sample game', groups: [], lockAt: null, meId: null, pendingShare: false, hasResults: false },
     db: { prop_bets, users, user_answers, app_settings: settingsRow() },
+  };
+}
+
+function noneSlot(): Slot {
+  return {
+    meta: { mode: 'none', gameId: null, title: 'Benito Bowl', groups: [], lockAt: null, meId: null, pendingShare: false, hasResults: false },
+    db: { prop_bets: presetQuestions(), users: [], user_answers: [], app_settings: settingsRow() },
   };
 }
 
@@ -156,8 +164,9 @@ function loadSlotByKey(key: string): Slot | null {
 }
 
 function loadActive(): Slot {
-  const key = storage.raw(ACTIVE_KEY) || SAMPLE_KEY;
-  return loadSlotByKey(key) || loadSlotByKey(SAMPLE_KEY) || sampleSlot();
+  const key = storage.raw(ACTIVE_KEY);
+  if (!key || key === NONE_KEY) return noneSlot();
+  return loadSlotByKey(key) || noneSlot();
 }
 
 let slot: Slot = loadActive();
@@ -166,7 +175,10 @@ let db: DB = slot.db;
 function activate(next: Slot) {
   slot = next;
   db = next.db;
-  storage.set(ACTIVE_KEY, slotKey(next.meta.mode, next.meta.gameId));
+  const key = slotKey(next.meta.mode, next.meta.gameId);
+  storage.set(ACTIVE_KEY, key);
+  if (next.meta.mode === 'host') storage.set('benito-bowl-last-host', key);
+  if (next.meta.mode === 'player') storage.set('benito-bowl-last-player', key);
   persist(['users', 'prop_bets', 'user_answers', 'app_settings']);
 }
 
@@ -176,11 +188,11 @@ type Listener = () => void;
 const listeners = new Set<{ table: string; cb: Listener }>();
 
 function persist(changedTables: string[] = []) {
-  storage.set(slotKey(slot.meta.mode, slot.meta.gameId), slot);
+  if (slot.meta.mode !== 'none') storage.set(slotKey(slot.meta.mode, slot.meta.gameId), slot);
   listeners.forEach((l) => {
     if (changedTables.includes(l.table)) setTimeout(l.cb, 0);
   });
-  window.dispatchEvent(new CustomEvent('benito-demo-change'));
+  window.dispatchEvent(new CustomEvent('benito-game-change'));
 }
 
 // ---------- rules shared by every mode ----------
@@ -209,6 +221,12 @@ function regradeAll() {
   });
   db.users.forEach((u) => (u.total_score = scores.get(u.id) || 0));
 }
+
+// Badges travel in links as short codes
+const BADGE_CODES: Record<string, string> = { fun_facts_complete: 'f', spanish_complete: 's' };
+const toBadgeCodes = (a: string[] = []) => a.map((x) => BADGE_CODES[x]).filter(Boolean);
+const fromBadgeCodes = (b: string[] = []) =>
+  Object.entries(BADGE_CODES).filter(([, code]) => b.includes(code)).map(([name]) => name);
 
 const qnum = (id: string) => (/^q\d+$/.test(id) ? id.slice(1) : null);
 
@@ -348,7 +366,7 @@ class Query implements PromiseLike<{ data: any; error: any; count?: number | nul
   }
 }
 
-// ---------- edge functions, mirrored from supabase/functions/* ----------
+// ---------- actions (join, submit picks, badges, host panel) ----------
 
 function adminData() {
   return {
@@ -362,6 +380,7 @@ function adminData() {
 
 const functions: Record<string, (body: any) => { data: any; error: any }> = { // eslint-disable-line @typescript-eslint/no-explicit-any
   'user-auth': (body) => {
+    if (slot.meta.mode === 'none') return fail('Start or join a game first');
     const name = cleanText(body?.name, 100);
     const group_name = cleanText(body?.group_name, LIMITS.group);
     if (!name || !group_name) return fail('Invalid name or group');
@@ -411,7 +430,8 @@ const functions: Record<string, (body: any) => { data: any; error: any }> = { //
 
   // No password here: the host is simply whoever created the game on this device.
   'admin-operations': (body) => {
-    if (slot.meta.mode === 'player') return fail('Only the host runs this game');
+    if (slot.meta.mode === 'player') return fail("Only the host's phone can run this game. Ask the host to share the results link.");
+    if (slot.meta.mode === 'none') return fail('Host a game first, then you can set up questions and enter answers here.');
     const { action, ...p } = body || {};
     switch (action) {
       case 'get_admin_data':
@@ -455,6 +475,52 @@ const functions: Record<string, (body: any) => { data: any; error: any }> = { //
           id: `q${nextNum}`, question_text: text, category: cat, options: opts, is_text_input: !!p.is_text_input,
           correct_answer: null, sort_order: after + 1, created_at: now(),
         });
+        break;
+      }
+      case 'edit_question': {
+        const bet = db.prop_bets.find((b) => b.id === p.bet_id);
+        if (!bet) return fail('No such question');
+        const text = cleanText(p.question_text, LIMITS.question);
+        const cat = cleanText(p.category, LIMITS.category);
+        const opts = p.is_text_input ? [] : [...new Set<string>((p.options || []).map((o: unknown) => cleanText(o, LIMITS.option)).filter(Boolean))].slice(0, LIMITS.options);
+        if (!text || !cat || (!p.is_text_input && opts.length < 2)) return fail('Question, category and two options required');
+        bet.question_text = text;
+        bet.category = cat;
+        bet.options = opts;
+        bet.is_text_input = !!p.is_text_input;
+        if (bet.correct_answer && !bet.is_text_input && !opts.includes(bet.correct_answer)) bet.correct_answer = null;
+        if (!bet.is_text_input) db.user_answers = db.user_answers.filter((a) => a.prop_bet_id !== bet.id || opts.includes(a.answer));
+        regradeAll();
+        break;
+      }
+      case 'move_question': {
+        const list = [...db.prop_bets].sort((a, b) => a.sort_order - b.sort_order);
+        const i = list.findIndex((b) => b.id === p.bet_id);
+        const j = i + (p.direction === -1 ? -1 : 1);
+        if (i >= 0 && j >= 0 && j < list.length) {
+          [list[i], list[j]] = [list[j], list[i]];
+          list.forEach((b, k) => (b.sort_order = k + 1));
+        }
+        break;
+      }
+      case 'import_questions': {
+        const incoming = (Array.isArray(p.questions) ? p.questions : []).slice(0, LIMITS.questions);
+        if (p.replace) {
+          db.prop_bets = [];
+          db.user_answers = [];
+        }
+        let next = Math.max(0, ...db.prop_bets.map((b) => Number(qnum(b.id) || 0))) + 1;
+        let order = db.prop_bets.length;
+        incoming.forEach((q: Row) => {
+          const text = cleanText(q.question_text, LIMITS.question);
+          if (!text) return;
+          const opts = q.is_text_input ? [] : [...new Set<string>((q.options || []).map((o: unknown) => cleanText(o, LIMITS.option)).filter(Boolean))].slice(0, LIMITS.options);
+          db.prop_bets.push({
+            id: `q${next++}`, question_text: text, category: cleanText(q.category, LIMITS.category) || 'Questions',
+            options: opts, is_text_input: !!q.is_text_input || opts.length < 2, correct_answer: null, sort_order: ++order, created_at: now(),
+          });
+        });
+        regradeAll();
         break;
       }
       case 'delete_question':
@@ -561,6 +627,7 @@ export const game = {
       db.users.push(user);
     }
     setAnswers(user.id, p.a);
+    user.achievements = fromBadgeCodes(p.b);
     regradeAll();
     persist(['users', 'user_answers']);
     return { ok: true, name: p.n, replaced, players: game.playerCount() };
@@ -590,10 +657,10 @@ export const game = {
     db.users = me ? [me] : [];
     db.user_answers = [];
     if (me && myPicks) setAnswers(me.id, myPicks);
-    r.s.forEach(([name, group, picks]) => {
+    r.s.forEach(([name, group, picks, badges]) => {
       if (me && String(me.name).toLowerCase() === name.toLowerCase()) return;
       const id = `r${uid()}`;
-      db.users.push({ id, name, group_name: group, total_score: 0, achievements: [], created_at: now() });
+      db.users.push({ id, name, group_name: group, total_score: 0, achievements: fromBadgeCodes(badges), created_at: now() });
       setAnswers(id, picks);
     });
     db.app_settings[0].submissions_locked = true;
@@ -609,7 +676,9 @@ export const game = {
   picksLink(): Promise<string> | null {
     const me = db.users.find((u) => u.id === slot.meta.meId);
     if (!me || slot.meta.mode !== 'player') return null;
-    const payload: PicksPayload = { v: 1, i: slot.meta.gameId!, n: cleanText(me.name, LIMITS.name), g: me.group_name, a: answersFor(me.id) };
+    const payload: PicksPayload = {
+      v: 1, i: slot.meta.gameId!, n: cleanText(me.name, LIMITS.name), g: me.group_name, a: answersFor(me.id), b: toBadgeCodes(me.achievements),
+    };
     return buildLink('p', payload);
   },
 
@@ -624,7 +693,7 @@ export const game = {
       .filter((u) => db.user_answers.some((a) => a.user_id === u.id))
       .sort((a, b) => b.total_score - a.total_score)
       .slice(0, LIMITS.players)
-      .map((u) => [cleanText(u.name, LIMITS.name), u.group_name, answersFor(u.id)] as [string, string, AnswerMap]);
+      .map((u) => [cleanText(u.name, LIMITS.name), u.group_name, answersFor(u.id), toBadgeCodes(u.achievements)] as ResultsPayload['s'][number]);
     const payload: ResultsPayload = { v: 1, G: gameDef(), k: key, s };
     return buildLink('r', payload);
   },
@@ -642,7 +711,7 @@ export const game = {
   gradeWithSampleKey() {
     db.app_settings[0].submissions_locked = true;
     db.prop_bets.forEach((b) => {
-      const q = DEMO_QUESTIONS.find((d) => d.question_text === b.question_text);
+      const q = SAMPLE_QUESTIONS.find((d) => d.question_text === b.question_text);
       if (q) b.correct_answer = q.sample_answer;
     });
     regradeAll();
@@ -652,17 +721,36 @@ export const game = {
   toSample(reset = false) {
     activate(reset ? sampleSlot() : loadSlotByKey(SAMPLE_KEY) || sampleSlot());
   },
+  /** Back to the start screen. Games stay saved on this device. */
+  toStart() {
+    slot = noneSlot();
+    db = slot.db;
+    storage.set(ACTIVE_KEY, NONE_KEY);
+    window.dispatchEvent(new CustomEvent('benito-game-change'));
+  },
+  joinedGame: (): Meta | null => {
+    const key = storage.raw('benito-bowl-last-player');
+    const s = key ? loadSlotByKey(key) : null;
+    return s ? s.meta : null;
+  },
+  resumeJoinedGame(): boolean {
+    const key = storage.raw('benito-bowl-last-player');
+    const s = key ? loadSlotByKey(key) : null;
+    if (!s) return false;
+    activate(s);
+    return true;
+  },
 };
 
 // ---------- the client ----------
 
 interface Channel {
-  on: (evt: string, filter: { table?: string }, cb: Listener) => Channel;
+  on: (evt: string, filter: { table?: string; [key: string]: unknown }, cb: Listener) => Channel;
   subscribe: () => Channel;
   _entries: { table: string; cb: Listener }[];
 }
 
-export const supabase = {
+export const backend = {
   from: (table: keyof DB) => new Query(table),
   functions: {
     invoke: async (name: string, opts: { body?: unknown; headers?: Record<string, string> } = {}) => {
@@ -670,7 +758,7 @@ export const supabase = {
       return delay(fn ? fn(opts.body) : fail(`Unknown function ${name}`));
     },
   },
-  channel: (): Channel => {
+  channel: (_name?: string): Channel => {
     const ch: Channel = {
       _entries: [],
       on(_evt, filter, cb) {

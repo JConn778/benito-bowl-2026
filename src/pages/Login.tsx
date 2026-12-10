@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/game/store';
 import { useUser } from '@/hooks/useUser';
 import { MAX_GROUP_LENGTH, MAX_NAME_LENGTH } from '@/types/propBets';
 import { toast } from 'sonner';
@@ -29,8 +29,8 @@ export default function Login() {
     const load = async () => {
       try {
         const [{ data: settings }, { data: groupRows }] = await Promise.all([
-          supabase.from('app_settings').select('submissions_locked').eq('id', 'global').single(),
-          supabase.from('users').select('group_name'),
+          backend.from('app_settings').select('submissions_locked').eq('id', 'global').single(),
+          backend.from('users').select('group_name'),
         ]);
         setSubmissionsLocked(settings?.submissions_locked || false);
 
@@ -69,7 +69,7 @@ export default function Login() {
 
     setIsSubmitting(true);
     try {
-      const { data, error } = await supabase.functions.invoke('user-auth', {
+      const { data, error } = await backend.functions.invoke('user-auth', {
         body: { name: name.trim(), group_name: groupName },
       });
       if (error) throw error;
@@ -87,8 +87,10 @@ export default function Login() {
   };
 
   return (
+    // On wide screens the poster art sits in a phone-width column
+    <div className="min-h-screen" style={{ background: 'linear-gradient(180deg, #16283a, #1d1a18)' }}>
     <main
-      className="min-h-screen flex flex-col items-center justify-start relative"
+      className="min-h-screen flex flex-col items-center justify-start relative mx-auto w-full max-w-[480px] sm:shadow-2xl"
       style={{
         backgroundImage: `url(${loginBackground})`,
         backgroundSize: 'cover',
@@ -206,5 +208,6 @@ export default function Login() {
         )}
       </div>
     </main>
+    </div>
   );
 }

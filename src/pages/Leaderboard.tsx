@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/game/store';
 import { useUser } from '@/hooks/useUser';
 import { User, findWinnerQuestion, rankWithTies } from '@/types/propBets';
 import { Trophy, Medal, Award, Sparkles, Music, ChevronRight } from 'lucide-react';
@@ -40,7 +40,7 @@ export default function Leaderboard() {
   // Players who joined but haven't submitted are sent back to finish their slip
   useEffect(() => {
     if (!user) return;
-    supabase
+    backend
       .from('user_answers')
       .select('*', { count: 'exact', head: true })
       .eq('user_id', user.id)
@@ -61,9 +61,9 @@ export default function Leaderboard() {
     setLoadError(false);
     try {
       const [usersRes, settingsRes, betsRes] = await Promise.all([
-        supabase.from('users').select('*').order('total_score', { ascending: false }),
-        supabase.from('app_settings').select('submissions_locked').eq('id', 'global').single(),
-        supabase.from('prop_bets').select('id, question_text'),
+        backend.from('users').select('*').order('total_score', { ascending: false }),
+        backend.from('app_settings').select('submissions_locked').eq('id', 'global').single(),
+        backend.from('prop_bets').select('id, question_text'),
       ]);
       if (usersRes.error) throw usersRes.error;
       setUsers(usersRes.data || []);
@@ -71,7 +71,7 @@ export default function Leaderboard() {
 
       const winnerQ = findWinnerQuestion(betsRes.data || []);
       if (winnerQ) {
-        const { data } = await supabase.from('user_answers').select('user_id, answer').eq('prop_bet_id', winnerQ.id);
+        const { data } = await backend.from('user_answers').select('user_id, answer').eq('prop_bet_id', winnerQ.id);
         const picks: Record<string, string> = {};
         (data || []).forEach(row => {
           picks[row.user_id] = row.answer;
@@ -90,18 +90,18 @@ export default function Leaderboard() {
     loadAll();
 
     const refreshUsers = async () => {
-      const { data } = await supabase.from('users').select('*').order('total_score', { ascending: false });
+      const { data } = await backend.from('users').select('*').order('total_score', { ascending: false });
       if (data) setUsers(data);
     };
 
     // Live scores: the admin grading updates users.total_score
-    const channel = supabase
+    const channel = backend
       .channel('leaderboard')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, refreshUsers)
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      backend.removeChannel(channel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
