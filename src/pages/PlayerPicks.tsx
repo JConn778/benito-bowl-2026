@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/game/store';
 import { useUser } from '@/hooks/useUser';
 import { PropBet, User, getOptionsArray, groupByCategory, isCoquiQuestion } from '@/types/propBets';
 import { ArrowLeft, Check, X, Minus } from 'lucide-react';
@@ -30,7 +30,7 @@ export default function PlayerPicks() {
 
       try {
         // Fetch the player's info
-        const { data: playerData, error: playerError } = await supabase
+        const { data: playerData, error: playerError } = await backend
           .from('users')
           .select('*')
           .eq('id', userId)
@@ -40,7 +40,7 @@ export default function PlayerPicks() {
         setPlayer(playerData);
 
         // Fetch all prop bets
-        const { data: bets, error: betsError } = await supabase
+        const { data: bets, error: betsError } = await backend
           .from('prop_bets')
           .select('*')
           .order('sort_order');
@@ -49,7 +49,7 @@ export default function PlayerPicks() {
         setPropBets(bets || []);
 
         // Fetch the player's answers
-        const { data: playerAnswers, error: answersError } = await supabase
+        const { data: playerAnswers, error: answersError } = await backend
           .from('user_answers')
           .select('prop_bet_id, answer, is_correct')
           .eq('user_id', userId);
@@ -62,7 +62,7 @@ export default function PlayerPicks() {
         });
         setAnswers(answersMap);
 
-        const { data: settings } = await supabase
+        const { data: settings } = await backend
           .from('app_settings')
           .select('submissions_locked')
           .eq('id', 'global')

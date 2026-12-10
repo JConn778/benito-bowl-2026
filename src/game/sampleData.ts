@@ -1,7 +1,7 @@
 // Sample data for the static showcase build. Every player and group here is
 // fictional. The answer key is a made-up sample, not real game results.
 
-export interface DemoQuestion {
+export interface SampleQuestion {
   category: string;
   question_text: string;
   options: string[];
@@ -16,7 +16,7 @@ const HALF = 'Halftime Show Props';
 const H2 = 'Second Half Props';
 const POST = 'Post-Game Props';
 
-export const DEMO_QUESTIONS: DemoQuestion[] = [
+export const SAMPLE_QUESTIONS: SampleQuestion[] = [
   { category: PRE, question_text: 'What will the opening coin toss land on?', options: ['Heads', 'Tails'], sample_answer: 'Tails' },
   { category: PRE, question_text: 'Which team will win the coin toss?', options: ['Seahawks', 'Patriots'], sample_answer: 'Patriots' },
   { category: PRE, question_text: 'How long will the national anthem run?', options: ['Under 2:00', 'Over 2:00'], sample_answer: 'Over 2:00' },
@@ -44,7 +44,7 @@ export const DEMO_QUESTIONS: DemoQuestion[] = [
   { category: POST, question_text: 'What colour will the Gatorade shower be?', options: ['Orange', 'Yellow', 'Blue', 'Clear', 'Purple', 'Other'], sample_answer: 'Blue' },
 ];
 
-export const DEMO_PLAYERS: { name: string; group_name: string; achievements?: string[] }[] = [
+export const SAMPLE_PLAYERS: { name: string; group_name: string; achievements?: string[] }[] = [
   { name: 'Maya R.', group_name: 'Couch Coaches', achievements: ['fun_facts_complete'] },
   { name: 'Dev', group_name: 'Couch Coaches' },
   { name: 'Priya', group_name: 'Couch Coaches', achievements: ['spanish_complete'] },
@@ -57,7 +57,7 @@ export const DEMO_PLAYERS: { name: string; group_name: string; achievements?: st
 ];
 
 // Free-text guesses the sample players type in
-export const DEMO_TEXT_GUESSES: Record<number, string[]> = {
+export const SAMPLE_TEXT_GUESSES: Record<number, string[]> = {
   4: ['Doritos', 'Budweiser', 'Pepsi', 'Doritos', 'Toyota'],
   12: ['Tití Me Preguntó', 'DtMF', 'Safaera', 'Tití Me Preguntó', 'BAILE INoLVIDABLE'],
 };

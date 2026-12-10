@@ -1,17 +1,15 @@
-/* In-browser stand-in for the Supabase client, used only by the static
- * Lantern Bay build (lantern/vite.demo.config.ts aliases
- * "@/integrations/supabase/client" to this file). It implements the query
- * shapes the app uses plus its edge functions, so the real pages run with no
- * server, keys or accounts.
+/* The app's data layer. There is no server: everything lives in this browser
+ * (localStorage), and data moves between phones inside links (linkCodec.ts).
+ * It keeps a small query interface (from().select().eq()...,
+ * functions.invoke) because that's what the pages were written against.
  *
- * Each device holds one active game "slot" in localStorage:
+ * Each device holds one active game "slot":
  *   none    no game yet: the start screen (the default for a new visitor)
  *   sample  a single-device game against fictional players, to try it out
  *   host    a real game this device created; it collects players' picks
  *           from links and does the grading
- *   player  a game joined from the host's link; picks go back by link
- * Moving data between phones is done with links (see linkCodec.ts). */
-import { DEMO_PLAYERS, DEMO_QUESTIONS, DEMO_TEXT_GUESSES } from './demoData';
+ *   player  a game joined from the host's link; picks go back by link */
+import { SAMPLE_PLAYERS, SAMPLE_QUESTIONS, SAMPLE_TEXT_GUESSES } from './sampleData';
 import {
   AnswerMap, GameDef, LIMITS, PicksPayload, ResultsPayload, buildLink, cleanText, newGameId,
 } from './linkCodec';
@@ -40,7 +38,7 @@ interface Slot {
 }
 
 const ACTIVE_KEY = 'benito-bowl-active';
-const SAMPLE_KEY = 'benito-bowl-demo-db-v1';
+const SAMPLE_KEY = 'benito-bowl-demo-db-v1'; // key name kept so saved sample games survive
 const NONE_KEY = 'none';
 const slotKey = (mode: Mode, id: string | null) =>
   mode === 'none' ? NONE_KEY : mode === 'sample' ? SAMPLE_KEY : `benito-bowl-${mode}-${id}`;
@@ -92,7 +90,7 @@ function mulberry32(a: number) {
 const settingsRow = () => [{ id: 'global', submissions_locked: false, updated_at: now() }];
 
 function presetQuestions(): Row[] {
-  return DEMO_QUESTIONS.map((q, i) => ({
+  return SAMPLE_QUESTIONS.map((q, i) => ({
     id: `q${i + 1}`,
     question_text: q.question_text,
     options: q.options,
@@ -121,15 +119,15 @@ function questionsFromGame(g: GameDef): Row[] {
 function sampleSlot(): Slot {
   const rand = mulberry32(60);
   const prop_bets = presetQuestions();
-  const users = DEMO_PLAYERS.map((p, i) => ({
+  const users = SAMPLE_PLAYERS.map((p, i) => ({
     id: `p${i + 1}`, name: p.name, group_name: p.group_name, total_score: 0, achievements: p.achievements || [], created_at: now(),
   }));
   const user_answers: Row[] = [];
   users.forEach((u) => {
-    DEMO_QUESTIONS.forEach((q, qi) => {
+    SAMPLE_QUESTIONS.forEach((q, qi) => {
       let answer: string;
       if (q.is_text_input) {
-        const guesses = DEMO_TEXT_GUESSES[qi] || [q.sample_answer];
+        const guesses = SAMPLE_TEXT_GUESSES[qi] || [q.sample_answer];
         answer = guesses[Math.floor(rand() * guesses.length)];
       } else {
         answer = rand() < 0.45 ? q.sample_answer : q.options[Math.floor(rand() * q.options.length)];
@@ -194,7 +192,7 @@ function persist(changedTables: string[] = []) {
   listeners.forEach((l) => {
     if (changedTables.includes(l.table)) setTimeout(l.cb, 0);
   });
-  window.dispatchEvent(new CustomEvent('benito-demo-change'));
+  window.dispatchEvent(new CustomEvent('benito-game-change'));
 }
 
 // ---------- rules shared by every mode ----------
@@ -368,7 +366,7 @@ class Query implements PromiseLike<{ data: any; error: any; count?: number | nul
   }
 }
 
-// ---------- edge functions, mirrored from supabase/functions/* ----------
+// ---------- actions (join, submit picks, badges, host panel) ----------
 
 function adminData() {
   return {
@@ -713,7 +711,7 @@ export const game = {
   gradeWithSampleKey() {
     db.app_settings[0].submissions_locked = true;
     db.prop_bets.forEach((b) => {
-      const q = DEMO_QUESTIONS.find((d) => d.question_text === b.question_text);
+      const q = SAMPLE_QUESTIONS.find((d) => d.question_text === b.question_text);
       if (q) b.correct_answer = q.sample_answer;
     });
     regradeAll();
@@ -728,7 +726,7 @@ export const game = {
     slot = noneSlot();
     db = slot.db;
     storage.set(ACTIVE_KEY, NONE_KEY);
-    window.dispatchEvent(new CustomEvent('benito-demo-change'));
+    window.dispatchEvent(new CustomEvent('benito-game-change'));
   },
   joinedGame: (): Meta | null => {
     const key = storage.raw('benito-bowl-last-player');
@@ -747,12 +745,12 @@ export const game = {
 // ---------- the client ----------
 
 interface Channel {
-  on: (evt: string, filter: { table?: string }, cb: Listener) => Channel;
+  on: (evt: string, filter: { table?: string; [key: string]: unknown }, cb: Listener) => Channel;
   subscribe: () => Channel;
   _entries: { table: string; cb: Listener }[];
 }
 
-export const supabase = {
+export const backend = {
   from: (table: keyof DB) => new Query(table),
   functions: {
     invoke: async (name: string, opts: { body?: unknown; headers?: Record<string, string> } = {}) => {
@@ -760,7 +758,7 @@ export const supabase = {
       return delay(fn ? fn(opts.body) : fail(`Unknown function ${name}`));
     },
   },
-  channel: (): Channel => {
+  channel: (_name?: string): Channel => {
     const ch: Channel = {
       _entries: [],
       on(_evt, filter, cb) {

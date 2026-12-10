@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/game/store';
 import { useUser } from '@/hooks/useUser';
 import { MAX_GROUP_LENGTH, MAX_NAME_LENGTH } from '@/types/propBets';
 import { toast } from 'sonner';
@@ -29,8 +29,8 @@ export default function Login() {
     const load = async () => {
       try {
         const [{ data: settings }, { data: groupRows }] = await Promise.all([
-          supabase.from('app_settings').select('submissions_locked').eq('id', 'global').single(),
-          supabase.from('users').select('group_name'),
+          backend.from('app_settings').select('submissions_locked').eq('id', 'global').single(),
+          backend.from('users').select('group_name'),
         ]);
         setSubmissionsLocked(settings?.submissions_locked || false);
 
@@ -69,7 +69,7 @@ export default function Login() {
 
     setIsSubmitting(true);
     try {
-      const { data, error } = await supabase.functions.invoke('user-auth', {
+      const { data, error } = await backend.functions.invoke('user-auth', {
         body: { name: name.trim(), group_name: groupName },
       });
       if (error) throw error;

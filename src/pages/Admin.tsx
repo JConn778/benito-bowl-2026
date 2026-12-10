@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/game/store';
 import { PropBet, User, UserAnswer, getOptionsArray, groupByCategory } from '@/types/propBets';
 import { toast } from 'sonner';
 import {
@@ -12,9 +12,8 @@ import {
 import { AppScreen, ErrorScreen, LoadingScreen } from '@/components/AppScreen';
 import { CSV_TEMPLATE, parseQuestionsCsv } from '@/lib/questionsCsv';
 
-// In the Lantern Bay build there's no server and no password: the host is
-// whoever runs the game on this device. The real app keeps the password gate.
-const IS_DEMO = import.meta.env.VITE_DEMO === 'true';
+// There's no server and no password: the host is whoever created the game on
+// this device. On a player's phone the store refuses these actions.
 
 interface AdminData {
   propBets: PropBet[];
@@ -44,12 +43,8 @@ function Collapsible({ icon, title, open, onToggle, children }: {
 }
 
 export default function Admin() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [passwordInput, setPasswordInput] = useState('');
-  const [adminPassword, setAdminPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [demoState, setDemoState] = useState<'checking' | 'ok' | 'blocked'>('checking');
-  const [demoMessage, setDemoMessage] = useState('');
+  const [access, setAccess] = useState<'checking' | 'ok' | 'blocked'>('checking');
+  const [blockedMessage, setBlockedMessage] = useState('');
 
   const [propBets, setPropBets] = useState<PropBet[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -75,8 +70,7 @@ export default function Admin() {
   const [importReplace, setImportReplace] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
 
-  const call = (body: Record<string, unknown>, password = adminPassword) =>
-    supabase.functions.invoke('admin-operations', { body, headers: { 'x-admin-password': password } });
+  const call = (body: Record<string, unknown>) => backend.functions.invoke('admin-operations', { body });
 
   const applyData = (data: AdminData, resetAnswers = false) => {
     setPropBets(data.propBets || []);
@@ -99,42 +93,16 @@ export default function Admin() {
   };
 
   useEffect(() => {
-    if (!IS_DEMO) return;
-    call({ action: 'get_admin_data' }, '').then(({ data, error }) => {
+    call({ action: 'get_admin_data' }).then(({ data, error }) => {
       if (error || !data) {
-        setDemoMessage(error?.message || '');
-        setDemoState('blocked');
+        setBlockedMessage(error?.message || '');
+        setAccess('blocked');
         return;
       }
-      setIsAuthenticated(true);
       applyData(data, true);
-      setDemoState('ok');
+      setAccess('ok');
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const handlePasswordSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!passwordInput) return;
-    setIsLoading(true);
-    try {
-      // Validated server-side; the password is never stored in client code
-      const { data, error } = await call({ action: 'get_admin_data' }, passwordInput);
-      if (error || !data) {
-        setPasswordInput('');
-        toast.error('Wrong password');
-        return;
-      }
-      setAdminPassword(passwordInput);
-      setIsAuthenticated(true);
-      applyData(data, true);
-    } catch (error) {
-      console.error('Auth error:', error);
-      toast.error('Could not reach the server');
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const handleToggleLock = async () => {
     setIsTogglingLock(true);
@@ -366,41 +334,12 @@ export default function Admin() {
   const usersWithSubmissions = users.filter(u => userAnswers.some(a => a.user_id === u.id));
   const answeredQuestions = propBets.filter(b => b.correct_answer?.trim()).length;
 
-  if (IS_DEMO && demoState === 'checking') return <LoadingScreen label="Opening the host panel…" />;
-  if (IS_DEMO && demoState === 'blocked') {
+  if (access === 'checking') return <LoadingScreen label="Opening the host panel…" />;
+  if (access === 'blocked') {
     return (
-      <ErrorScreen message={demoMessage || "Only the host's phone can enter answers."}>
+      <ErrorScreen message={blockedMessage || "Only the host's phone can enter answers."}>
         <a href="#/" className="block text-primary underline">Go to the start screen</a>
       </ErrorScreen>
-    );
-  }
-
-  // Password gate
-  if (!isAuthenticated) {
-    return (
-      <AppScreen>
-        <main className="min-h-screen flex items-center justify-center p-4">
-          <form onSubmit={handlePasswordSubmit} className="w-full max-w-xs glass-card rounded-xl p-6 space-y-4">
-            <h1 className="text-xl font-bold text-foreground text-center">Host panel</h1>
-            <div className="space-y-2">
-              <Label htmlFor="admin-password" className="text-foreground">Admin password</Label>
-              <Input
-                id="admin-password"
-                type="password"
-                autoComplete="current-password"
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                className="bg-input border-accent/30 text-foreground"
-                autoFocus
-                disabled={isLoading}
-              />
-            </div>
-            <Button type="submit" disabled={isLoading || !passwordInput} className="w-full btn-gold">
-              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Enter'}
-            </Button>
-          </form>
-        </main>
-      </AppScreen>
     );
   }
 

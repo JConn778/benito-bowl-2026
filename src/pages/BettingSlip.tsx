@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { supabase } from '@/integrations/supabase/client';
+import { backend } from '@/game/store';
 import { useUser } from '@/hooks/useUser';
 import { PropBet, getOptionsArray, groupByCategory, isCoquiQuestion } from '@/types/propBets';
 import { toast } from 'sonner';
@@ -27,9 +27,9 @@ export default function BettingSlip() {
     setLoadError(false);
     try {
       const [betsRes, answersRes, settingsRes] = await Promise.all([
-        supabase.from('prop_bets').select('*').order('sort_order'),
-        supabase.from('user_answers').select('*').eq('user_id', user.id),
-        supabase.from('app_settings').select('submissions_locked').eq('id', 'global').single(),
+        backend.from('prop_bets').select('*').order('sort_order'),
+        backend.from('user_answers').select('*').eq('user_id', user.id),
+        backend.from('app_settings').select('submissions_locked').eq('id', 'global').single(),
       ]);
       if (betsRes.error) throw betsRes.error;
       if (answersRes.error) throw answersRes.error;
@@ -96,7 +96,7 @@ export default function BettingSlip() {
         answer: answers[bet.id].trim(),
       }));
 
-      const { error } = await supabase.functions.invoke('submit-answers', {
+      const { error } = await backend.functions.invoke('submit-answers', {
         body: { user_id: user.id, answers: answersToSubmit },
       });
       if (error) throw error;

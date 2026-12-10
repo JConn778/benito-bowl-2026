@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { AppScreen, ErrorScreen, LoadingScreen } from '@/components/AppScreen';
 import qrcode from './vendor/qrcode';
 import { decodePayload, extractData, validateGame, validatePicks, validateResults, LIMITS } from './linkCodec';
-import { game } from './supabaseDemo';
+import { game } from './store';
 import { useGameVersion } from './useGameVersion';
 
 const navy = { backgroundColor: '#1E3141' };

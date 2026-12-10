@@ -1,9 +1,8 @@
 // Builds the Lantern Bay version of the app into lantern/site/ (served at
 // /projects/benito-bowl/).
-//   npx vite build --config lantern/vite.demo.config.ts
-// The real app code is used as-is; only the Supabase client (swapped for an
-// in-browser game that moves data by link) and a few images (league/brand
-// logos and photos) are replaced.
+//   npx vite build --config lantern/vite.config.ts
+// It is the same app as the main build; only a few images (league and brand
+// logos, photos) are swapped for original artwork so the public copy is clean.
 import { defineConfig, type Plugin } from "vite";
 import fs from "fs";
 import react from "@vitejs/plugin-react-swc";
@@ -44,23 +43,15 @@ export default defineConfig({
   root,
   base: "./",
   plugins: [react(), siteFiles],
-  define: {
-    "import.meta.env.VITE_DEMO": JSON.stringify("true"),
-    // The real client is never bundled, but keep these empty for safety
-    "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(""),
-    "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify(""),
-    "import.meta.env.VITE_SUPABASE_PROJECT_ID": JSON.stringify(""),
-  },
-  envDir: path.resolve(__dirname, "no-env"), // never read the repo's .env
+  envDir: path.resolve(__dirname, "no-env"), // never read any local .env
   resolve: {
     alias: [
-      { find: "@/integrations/supabase/client", replacement: src("demo/supabaseDemo.ts") },
-      { find: "@/assets/login-background.png", replacement: src("demo/assets/login-background.svg") },
-      { find: "@/assets/betting-slip-background.png", replacement: src("demo/assets/betting-slip-background.svg") },
-      { find: "@/assets/seahawks.svg", replacement: src("demo/assets/team-sea.svg") },
-      { find: "@/assets/patriots.svg", replacement: src("demo/assets/team-ne.svg") },
-      { find: "@/assets/bad-bunny-shrek.png", replacement: src("demo/assets/bunny.svg") },
-      { find: "@/assets/coqui-reference.gif", replacement: src("demo/assets/coqui.svg") },
+      { find: "@/assets/login-background.png", replacement: src("game/assets/login-background.svg") },
+      { find: "@/assets/betting-slip-background.png", replacement: src("game/assets/betting-slip-background.svg") },
+      { find: "@/assets/seahawks.svg", replacement: src("game/assets/team-sea.svg") },
+      { find: "@/assets/patriots.svg", replacement: src("game/assets/team-ne.svg") },
+      { find: "@/assets/bad-bunny-shrek.png", replacement: src("game/assets/bunny.svg") },
+      { find: "@/assets/coqui-reference.gif", replacement: src("game/assets/coqui.svg") },
       { find: "@", replacement: path.resolve(root, "src") },
     ],
   },

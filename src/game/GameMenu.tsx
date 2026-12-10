@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Settings2, X, Lock, Unlock, Flag, RotateCcw, Shield, PartyPopper, LayoutDashboard, Send, LogOut } from 'lucide-react';
-import { game } from './supabaseDemo';
+import { game } from './store';
 import { SharePanel } from './LinkScreens';
 import { useGameVersion } from './useGameVersion';
 
@@ -58,7 +58,7 @@ function SendPicksSheet({ onClose }: { onClose: () => void }) {
 }
 
 /** Floating game controls for the Lantern Bay build. */
-export default function DemoBar() {
+export default function GameMenu() {
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState(false);
   const { pathname } = useLocation();
