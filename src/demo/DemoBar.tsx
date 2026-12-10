@@ -78,7 +78,6 @@ export default function DemoBar() {
 
   const locked = game.isLocked();
   const graded = game.isGraded();
-  const hosted = mode !== 'host' ? game.hostedGame() : null;
   const btn =
     'w-full flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C1A378]';
   const plain = `${btn} bg-white/10 hover:bg-white/15`;
@@ -93,12 +92,14 @@ export default function DemoBar() {
     mode === 'sample' ? 'Sample game' : mode === 'host' ? `Hosting: ${meta.title}` : meta.title;
   const blurb =
     mode === 'sample'
-      ? 'Fictional players, one device. Join as a guest, then play host:'
+      ? 'Fictional players on this phone. Join as a guest, then play host:'
       : mode === 'host'
         ? 'This phone holds the game and the leaderboard.'
         : meta.hasResults
           ? 'Showing the results the host shared.'
           : 'Make your picks, then send them to the host.';
+
+  if (mode === 'none') return null;
 
   return (
     <>
@@ -138,20 +139,15 @@ export default function DemoBar() {
                   <button type="button" className={plain} onClick={() => nav('#/admin')}>
                     <Shield className="w-4 h-4" /> Host panel
                   </button>
-                  <button type="button" className={plain} onClick={() => nav('#/host/new')}>
-                    <PartyPopper className="w-4 h-4" /> Host a real game
-                  </button>
-                  {hosted && (
-                    <button type="button" className={plain} onClick={() => { game.resumeHostedGame(); forgetPlayer(); reloadTo('#/host'); }}>
-                      <LayoutDashboard className="w-4 h-4" /> <span className="truncate">Resume “{hosted.title}”</span>
-                    </button>
-                  )}
                   <button
                     type="button"
-                    className={quiet}
+                    className={plain}
                     onClick={() => { game.toSample(true); forgetPlayer(); reloadTo('#/'); }}
                   >
                     <RotateCcw className="w-4 h-4" /> Reset sample game
+                  </button>
+                  <button type="button" className={quiet} onClick={() => { game.toStart(); forgetPlayer(); reloadTo('#/'); }}>
+                    <PartyPopper className="w-4 h-4" /> Host a real game
                   </button>
                 </>
               )}
@@ -168,8 +164,8 @@ export default function DemoBar() {
                   <button type="button" className={plain} onClick={() => nav('#/admin')}>
                     <Shield className="w-4 h-4" /> Enter answers
                   </button>
-                  <button type="button" className={quiet} onClick={() => { game.toSample(); forgetPlayer(); reloadTo('#/'); }}>
-                    <LogOut className="w-4 h-4" /> Back to the sample game
+                  <button type="button" className={quiet} onClick={() => { game.toStart(); forgetPlayer(); reloadTo('#/'); }}>
+                    <LogOut className="w-4 h-4" /> Start screen
                   </button>
                 </>
               )}
@@ -185,13 +181,12 @@ export default function DemoBar() {
                     type="button"
                     className={quiet}
                     onClick={() => {
-                      if (!confirm('Leave this game? Your picks stay saved on this phone if you open the join link again.')) return;
-                      game.toSample();
+                      game.toStart();
                       forgetPlayer();
                       reloadTo('#/');
                     }}
                   >
-                    <LogOut className="w-4 h-4" /> Leave this game
+                    <LogOut className="w-4 h-4" /> Start screen
                   </button>
                 </>
               )}

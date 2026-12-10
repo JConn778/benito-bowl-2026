@@ -256,6 +256,78 @@ Deno.serve(async (req) => {
         return json({ success: true });
       }
 
+      case 'edit_question': {
+        const { bet_id, question_text, category, options, is_text_input } = params;
+        const text = String(question_text || '').trim().slice(0, 300);
+        const cat = String(category || '').trim().slice(0, 80);
+        const opts = is_text_input || !Array.isArray(options)
+          ? []
+          : [...new Set(options.map((o: unknown) => String(o).trim().slice(0, 80)).filter(Boolean))].slice(0, 12);
+        if (!text || !cat || (!is_text_input && opts.length < 2)) {
+          return json({ error: 'Question, category and at least two options are required' }, 400);
+        }
+        const { data: bet } = await supabase.from('prop_bets').select('correct_answer').eq('id', bet_id).single();
+        const keepAnswer = bet?.correct_answer && (is_text_input || opts.includes(bet.correct_answer)) ? bet.correct_answer : null;
+        const { error } = await supabase
+          .from('prop_bets')
+          .update({ question_text: text, category: cat, options: opts, is_text_input: !!is_text_input, correct_answer: keepAnswer })
+          .eq('id', bet_id);
+        if (error) throw error;
+        // Picks for options that no longer exist are cleared
+        if (!is_text_input) {
+          const { data: picks } = await supabase.from('user_answers').select('id, answer').eq('prop_bet_id', bet_id);
+          const stale = (picks || []).filter((a: { answer: string }) => !opts.includes(a.answer)).map((a: { id: string }) => a.id);
+          if (stale.length) await supabase.from('user_answers').delete().in('id', stale);
+        }
+        await regradeAll(supabase);
+        return json({ success: true });
+      }
+
+      case 'move_question': {
+        const { bet_id, direction } = params;
+        const { data: all } = await supabase.from('prop_bets').select('id, sort_order').order('sort_order');
+        const list = all || [];
+        const i = list.findIndex((b: { id: string }) => b.id === bet_id);
+        const j = i + (direction === -1 ? -1 : 1);
+        if (i < 0 || j < 0 || j >= list.length) return json({ success: true });
+        [list[i], list[j]] = [list[j], list[i]];
+        await Promise.all(list.map((b: { id: string; sort_order: number }, k: number) =>
+          b.sort_order === k + 1 ? null : supabase.from('prop_bets').update({ sort_order: k + 1 }).eq('id', b.id)));
+        return json({ success: true });
+      }
+
+      case 'import_questions': {
+        const { questions, replace } = params;
+        const rows = (Array.isArray(questions) ? questions : []).slice(0, 60).map((q: Record<string, unknown>) => {
+          const isText = !!q.is_text_input;
+          const opts = isText || !Array.isArray(q.options)
+            ? []
+            : [...new Set((q.options as unknown[]).map((o) => String(o).trim().slice(0, 80)).filter(Boolean))].slice(0, 12);
+          return {
+            question_text: String(q.question_text || '').trim().slice(0, 300),
+            category: String(q.category || 'Questions').trim().slice(0, 80),
+            options: opts,
+            is_text_input: isText || opts.length < 2,
+          };
+        }).filter((q: { question_text: string }) => q.question_text);
+        if (!rows.length) return json({ error: 'No questions to import' }, 400);
+
+        let start = 0;
+        if (replace) {
+          await supabase.from('user_answers').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+          await supabase.from('prop_bets').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+        } else {
+          const { data: last } = await supabase.from('prop_bets').select('sort_order').order('sort_order', { ascending: false }).limit(1);
+          start = last?.[0]?.sort_order || 0;
+        }
+        const { error } = await supabase
+          .from('prop_bets')
+          .insert(rows.map((q: Record<string, unknown>, i: number) => ({ ...q, sort_order: start + i + 1 })));
+        if (error) throw error;
+        await regradeAll(supabase);
+        return json({ success: true, imported: rows.length });
+      }
+
       case 'delete_question': {
         const { bet_id } = params;
         await supabase.from('user_answers').delete().eq('prop_bet_id', bet_id);

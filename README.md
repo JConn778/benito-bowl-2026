@@ -33,13 +33,17 @@ Questions can be added and removed from the host panel. Categories appear in the
 
 ## Lantern Bay build (no server)
 
-`lantern/` holds a static build of this app for the Lantern Bay portfolio, where it is served at `/projects/benito-bowl/`. It uses the same pages with an in-browser stand-in for Supabase (`src/demo/`). It has no accounts, no passwords and no server:
+`lantern/site/` is a static build of this app for the Lantern Bay portfolio, served at `/projects/benito-bowl/`. It uses the same pages with an in-browser stand-in for Supabase (`src/demo/`), and has no accounts, no passwords and no server:
 
-- **Sample game:** one device against fictional players, with a sample answer key.
-- **Linked game:** the host's phone creates the game and shares a join link and QR code. Each player's picks come back as a "send to host" link. The host grades the game and shares a results link. Game data travels compressed in the URL `#fragment`, never in a query string, and every link is validated when it's opened. The leaderboard lives on the host's phone.
+- **Start screen:** host a game, open an invite link, or try it with sample players.
+- **Hosting:** the host's phone creates the game and shares a join link and QR code. Players can also pass that one phone around.
+- **Joining:** each player's picks come back to the host as a "send to host" link.
+- **Results:** the host grades the game and shares a results link with the standings, graded picks and badges.
+- **Links:** game data travels compressed in the URL `#fragment`, never in a query string, and is validated when a link is opened. The leaderboard lives on the host's phone.
+- **Host panel:** questions can be added, edited, reordered, deleted or imported from CSV, here and in the Supabase app.
 
 ```sh
 npx vite build --config lantern/vite.demo.config.ts
 ```
 
-The output in `lantern/site/demo/` is committed. Rebuild it when the app changes.
+The build output in `lantern/site/` is committed (`cover.png` there is kept). Rebuild it when the app changes. `lantern/site/demo/` only redirects old links.

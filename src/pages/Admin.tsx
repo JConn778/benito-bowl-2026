@@ -7,8 +7,10 @@ import { PropBet, User, UserAnswer, getOptionsArray, groupByCategory } from '@/t
 import { toast } from 'sonner';
 import {
   CheckCircle, Circle, Trash2, Users, Lock, Unlock, Loader2, X, Eye, ChevronDown, ChevronUp, Plus, ListPlus,
+  Pencil, ArrowUp, ArrowDown, Upload, Download,
 } from 'lucide-react';
 import { AppScreen, ErrorScreen, LoadingScreen } from '@/components/AppScreen';
+import { CSV_TEMPLATE, parseQuestionsCsv } from '@/lib/questionsCsv';
 
 // In the Lantern Bay build there's no server and no password: the host is
 // whoever runs the game on this device. The real app keeps the password gate.
@@ -47,6 +49,7 @@ export default function Admin() {
   const [adminPassword, setAdminPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [demoState, setDemoState] = useState<'checking' | 'ok' | 'blocked'>('checking');
+  const [demoMessage, setDemoMessage] = useState('');
 
   const [propBets, setPropBets] = useState<PropBet[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -66,6 +69,11 @@ export default function Admin() {
 
   const [newQuestion, setNewQuestion] = useState({ text: '', category: '', options: '', isText: false });
   const [isAddingQuestion, setIsAddingQuestion] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState({ text: '', category: '', options: '', isText: false });
+  const [movingId, setMovingId] = useState<string | null>(null);
+  const [importReplace, setImportReplace] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
 
   const call = (body: Record<string, unknown>, password = adminPassword) =>
     supabase.functions.invoke('admin-operations', { body, headers: { 'x-admin-password': password } });
@@ -94,6 +102,7 @@ export default function Admin() {
     if (!IS_DEMO) return;
     call({ action: 'get_admin_data' }, '').then(({ data, error }) => {
       if (error || !data) {
+        setDemoMessage(error?.message || '');
         setDemoState('blocked');
         return;
       }
@@ -257,6 +266,101 @@ export default function Admin() {
     }
   };
 
+  const startEdit = (bet: PropBet) => {
+    setEditingId(bet.id);
+    setEditDraft({
+      text: bet.question_text,
+      category: bet.category,
+      options: getOptionsArray(bet.options).join(', '),
+      isText: bet.is_text_input,
+    });
+  };
+
+  const handleEditSave = async (e: React.FormEvent, bet: PropBet) => {
+    e.preventDefault();
+    const options = editDraft.isText ? [] : editDraft.options.split(',').map(o => o.trim()).filter(Boolean);
+    if (!editDraft.text.trim() || !editDraft.category.trim()) {
+      toast.error('A question needs text and a category');
+      return;
+    }
+    if (!editDraft.isText && options.length < 2) {
+      toast.error('Add at least two comma-separated options');
+      return;
+    }
+    const removed = getOptionsArray(bet.options).filter(o => !options.includes(o));
+    if (!bet.is_text_input && removed.length && !confirm(`Remove option${removed.length > 1 ? 's' : ''} "${removed.join('", "')}"? Picks for removed options are cleared.`)) return;
+    try {
+      const { error } = await call({
+        action: 'edit_question',
+        bet_id: bet.id,
+        question_text: editDraft.text.trim(),
+        category: editDraft.category.trim(),
+        options,
+        is_text_input: editDraft.isText,
+      });
+      if (error) throw error;
+      setEditingId(null);
+      await refresh(true);
+      toast.success('Question updated');
+    } catch (error) {
+      console.error('Error editing question:', error);
+      toast.error('Failed to update question');
+    }
+  };
+
+  const handleMove = async (bet: PropBet, direction: -1 | 1) => {
+    setMovingId(bet.id);
+    try {
+      const { error } = await call({ action: 'move_question', bet_id: bet.id, direction });
+      if (error) throw error;
+      await refresh();
+    } catch (error) {
+      console.error('Error moving question:', error);
+      toast.error('Failed to move question');
+    } finally {
+      setMovingId(null);
+    }
+  };
+
+  const handleImport = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > 200_000) {
+      toast.error('That file is too big for a question list');
+      return;
+    }
+    const { questions, errors } = parseQuestionsCsv(await file.text());
+    if (!questions.length) {
+      toast.error(errors[0] || 'No questions found in that file');
+      return;
+    }
+    const msg = importReplace
+      ? `Replace all ${propBets.length} questions with ${questions.length} from the file? Everyone's picks are cleared.`
+      : `Add ${questions.length} questions from the file?`;
+    if (!confirm(errors.length ? `${msg}\n\n${errors.length} line(s) were skipped: ${errors.slice(0, 3).join('; ')}` : msg)) return;
+    setIsImporting(true);
+    try {
+      const { error } = await call({ action: 'import_questions', questions, replace: importReplace });
+      if (error) throw error;
+      await refresh(true);
+      toast.success(`Imported ${questions.length} questions`);
+    } catch (error) {
+      console.error('Error importing questions:', error);
+      toast.error('Failed to import questions');
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
+  const downloadTemplate = () => {
+    const blob = new Blob([CSV_TEMPLATE], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'questions-template.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
+  const sortedBets = [...propBets].sort((a, b) => a.sort_order - b.sort_order);
   const grouped = groupByCategory(propBets);
   const categories = grouped.map(g => g.category);
   const usersWithSubmissions = users.filter(u => userAnswers.some(a => a.user_id === u.id));
@@ -264,7 +368,11 @@ export default function Admin() {
 
   if (IS_DEMO && demoState === 'checking') return <LoadingScreen label="Opening the host panel…" />;
   if (IS_DEMO && demoState === 'blocked') {
-    return <ErrorScreen message="Only the host's phone can enter answers. Ask the host to share the results link." />;
+    return (
+      <ErrorScreen message={demoMessage || "Only the host's phone can enter answers."}>
+        <a href="#/" className="block text-primary underline">Go to the start screen</a>
+      </ErrorScreen>
+    );
   }
 
   // Password gate
@@ -480,8 +588,40 @@ export default function Admin() {
           <Button type="submit" disabled={isAddingQuestion} className="w-full btn-gold">
             {isAddingQuestion ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Plus className="w-4 h-4 mr-1" /> Add question</>}
           </Button>
-          <p className="text-xs text-muted-foreground">Delete a question with the bin icon on its card below.</p>
+          <p className="text-xs text-muted-foreground">Edit, reorder or delete questions with the buttons on each card below.</p>
         </form>
+        <div className="mt-5 pt-4 border-t border-white/10 space-y-3">
+          <h3 className="text-foreground font-semibold flex items-center gap-2"><Upload className="w-4 h-4 text-primary" /> Import from CSV</h3>
+          <p className="text-xs text-muted-foreground">
+            Columns: Category, Question, Options. Separate options with "|", or write [Text] for a free-text answer.
+          </p>
+          <label className="flex items-center gap-2 text-foreground text-sm">
+            <input
+              type="checkbox"
+              checked={importReplace}
+              onChange={(e) => setImportReplace(e.target.checked)}
+              className="w-4 h-4 accent-[#C1A378]"
+            />
+            Replace all current questions
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className={`btn-gold rounded-md h-10 flex items-center justify-center text-sm cursor-pointer ${isImporting ? 'opacity-50 pointer-events-none' : ''}`}>
+              {isImporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Upload className="w-4 h-4 mr-1" /> Choose CSV</>}
+              <input
+                type="file"
+                accept=".csv,text/csv,text/plain"
+                className="sr-only"
+                onChange={(e) => {
+                  handleImport(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            <Button type="button" variant="ghost" className="text-foreground h-10" onClick={downloadTemplate}>
+              <Download className="w-4 h-4 mr-1" /> Template
+            </Button>
+          </div>
+        </div>
       </Collapsible>
 
       {/* Progress & Clear All */}
@@ -544,6 +684,33 @@ export default function Admin() {
                       )}
                       <button
                         type="button"
+                        onClick={() => handleMove(bet, -1)}
+                        disabled={movingId !== null || sortedBets[0]?.id === bet.id}
+                        className="text-muted-foreground hover:text-foreground p-1 disabled:opacity-30"
+                        aria-label={`Move question ${bet.sort_order} up`}
+                      >
+                        <ArrowUp className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleMove(bet, 1)}
+                        disabled={movingId !== null || sortedBets[sortedBets.length - 1]?.id === bet.id}
+                        className="text-muted-foreground hover:text-foreground p-1 disabled:opacity-30"
+                        aria-label={`Move question ${bet.sort_order} down`}
+                      >
+                        <ArrowDown className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => (editingId === bet.id ? setEditingId(null) : startEdit(bet))}
+                        className="text-muted-foreground hover:text-foreground p-1"
+                        aria-label={`Edit question ${bet.sort_order}`}
+                        aria-expanded={editingId === bet.id}
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => handleDeleteQuestion(bet)}
                         className="text-muted-foreground hover:text-destructive p-1"
                         aria-label={`Delete question ${bet.sort_order}`}
@@ -551,6 +718,29 @@ export default function Admin() {
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
+
+                    {editingId === bet.id && (
+                      <form onSubmit={(e) => handleEditSave(e, bet)} className="space-y-2 mb-4 p-3 rounded-lg bg-background/50">
+                        <Label htmlFor={`e-text-${bet.id}`} className="text-foreground text-xs">Question</Label>
+                        <Input id={`e-text-${bet.id}`} value={editDraft.text} onChange={(e) => setEditDraft(d => ({ ...d, text: e.target.value }))} className="bg-input border-accent/30 text-foreground" />
+                        <Label htmlFor={`e-cat-${bet.id}`} className="text-foreground text-xs">Category</Label>
+                        <Input id={`e-cat-${bet.id}`} list="q-cat-list" value={editDraft.category} onChange={(e) => setEditDraft(d => ({ ...d, category: e.target.value }))} className="bg-input border-accent/30 text-foreground" />
+                        <label className="flex items-center gap-2 text-foreground text-sm">
+                          <input type="checkbox" checked={editDraft.isText} onChange={(e) => setEditDraft(d => ({ ...d, isText: e.target.checked }))} className="w-4 h-4 accent-[#C1A378]" />
+                          Free-text answer
+                        </label>
+                        {!editDraft.isText && (
+                          <>
+                            <Label htmlFor={`e-opts-${bet.id}`} className="text-foreground text-xs">Options, comma-separated</Label>
+                            <Input id={`e-opts-${bet.id}`} value={editDraft.options} onChange={(e) => setEditDraft(d => ({ ...d, options: e.target.value }))} className="bg-input border-accent/30 text-foreground" />
+                          </>
+                        )}
+                        <div className="grid grid-cols-2 gap-2 pt-1">
+                          <Button type="submit" size="sm" className="btn-gold">Save</Button>
+                          <Button type="button" size="sm" variant="ghost" className="text-foreground" onClick={() => setEditingId(null)}>Cancel</Button>
+                        </div>
+                      </form>
+                    )}
 
                     {bet.is_text_input ? (
                       <form

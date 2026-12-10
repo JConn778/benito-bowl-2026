@@ -87,8 +87,10 @@ export default function Login() {
   };
 
   return (
+    // On wide screens the poster art sits in a phone-width column
+    <div className="min-h-screen" style={{ background: 'linear-gradient(180deg, #16283a, #1d1a18)' }}>
     <main
-      className="min-h-screen flex flex-col items-center justify-start relative"
+      className="min-h-screen flex flex-col items-center justify-start relative mx-auto w-full max-w-[480px] sm:shadow-2xl"
       style={{
         backgroundImage: `url(${loginBackground})`,
         backgroundSize: 'cover',
@@ -206,5 +208,6 @@ export default function Login() {
         )}
       </div>
     </main>
+    </div>
   );
 }

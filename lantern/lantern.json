@@ -2,7 +2,7 @@
   "slug": "benito-bowl",
   "title": "Benito Bowl",
   "short": "Benito Bowl",
-  "blurb": "A phone-first prop-pick game for game-day parties. Players make picks on their own phones, send them to the host by link, and the host's phone runs the live leaderboard. No accounts, no server.",
+  "blurb": "A phone-first prop-pick game for game-day parties. Host a game, invite everyone by link or QR code, lock picks at kickoff and run a live leaderboard. No accounts, no server.",
   "tags": [
     "React",
     "TypeScript",
@@ -12,5 +12,6 @@
     "Party game"
   ],
   "date": "2026-02-08",
-  "cover": "cover.png"
+  "cover": "cover.png",
+  "app": ""
 }

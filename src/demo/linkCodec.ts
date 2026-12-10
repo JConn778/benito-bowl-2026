@@ -49,13 +49,14 @@ export interface PicksPayload {
   n: string;
   g: string;
   a: AnswerMap;
+  b?: string[]; // badges: 'f' fun facts, 's' Spanish
 }
 
 export interface ResultsPayload {
   v: 1;
   G: GameDef;
   k: AnswerMap; // answer key
-  s: [string, string, AnswerMap][]; // standings: name, group, picks (scores are re-computed)
+  s: [string, string, AnswerMap, string[]?][]; // standings: name, group, picks, badges (scores are re-computed)
 }
 
 // ---------- encoding ----------
@@ -169,6 +170,9 @@ export function validateGame(raw: unknown): GameDef | null {
   return g;
 }
 
+const validateBadges = (raw: unknown): string[] =>
+  Array.isArray(raw) ? [...new Set(raw.filter((b): b is string => b === 'f' || b === 's'))] : [];
+
 function validateAnswers(raw: unknown): AnswerMap {
   const out: AnswerMap = {};
   if (!isObj(raw)) return out;
@@ -189,7 +193,7 @@ export function validatePicks(raw: unknown): PicksPayload | null {
   const n = cleanText(raw.n, LIMITS.name);
   const g = cleanText(raw.g, LIMITS.group);
   if (!i || !n || !g) return null;
-  return { v: 1, i, n, g, a: validateAnswers(raw.a) };
+  return { v: 1, i, n, g, a: validateAnswers(raw.a), b: validateBadges(raw.b) };
 }
 
 export function validateResults(raw: unknown): ResultsPayload | null {
@@ -201,7 +205,7 @@ export function validateResults(raw: unknown): ResultsPayload | null {
     if (!Array.isArray(row)) continue;
     const n = cleanText(row[0], LIMITS.name);
     const g = cleanText(row[1], LIMITS.group);
-    if (n) s.push([n, g || 'Players', validateAnswers(row[2])]);
+    if (n) s.push([n, g || 'Players', validateAnswers(row[2]), validateBadges(row[3])]);
   }
   return { v: 1, G, k: validateAnswers(raw.k), s };
 }

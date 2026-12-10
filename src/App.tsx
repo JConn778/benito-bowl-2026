@@ -24,8 +24,9 @@ const Router = IS_DEMO ? HashRouter : BrowserRouter;
 const DemoBar = IS_DEMO ? lazy(() => import("./demo/DemoBar")) : null;
 // Linked games (no server): join / picks / results links and the host's dashboard.
 // Gated on the build-time flag so the real app build drops them entirely.
-const pick = (name: "HostNew" | "HostDashboard" | "JoinLink" | "PicksLink" | "ResultsLink") =>
+const pick = (name: "Root" | "HostNew" | "HostDashboard" | "JoinLink" | "PicksLink" | "ResultsLink") =>
   lazy(() => import("./demo/LinkScreens").then((m) => ({ default: m[name] })));
+const DemoRoot = IS_DEMO ? pick("Root") : null;
 const demoScreens = IS_DEMO
   ? {
       "/host/new": pick("HostNew"),
@@ -53,7 +54,10 @@ const App = () => (
       <Sonner position="top-center" />
       <Router>
         <Routes>
-          <Route path="/" element={<Login />} />
+          <Route
+            path="/"
+            element={DemoRoot ? <Suspense fallback={<LoadingScreen />}><DemoRoot /></Suspense> : <Login />}
+          />
           <Route path="/betting-slip" element={
             <ProtectedRoute>
               <BettingSlip />

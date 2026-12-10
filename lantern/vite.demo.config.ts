@@ -1,18 +1,49 @@
-// Builds the static showcase demo into lantern/site/demo/.
+// Builds the Lantern Bay version of the app into lantern/site/ (served at
+// /projects/benito-bowl/).
 //   npx vite build --config lantern/vite.demo.config.ts
-// The real app code is used as-is; only the Supabase client and a few images
-// (league/brand logos and photos) are swapped for demo stand-ins.
-import { defineConfig } from "vite";
+// The real app code is used as-is; only the Supabase client (swapped for an
+// in-browser game that moves data by link) and a few images (league/brand
+// logos and photos) are replaced.
+import { defineConfig, type Plugin } from "vite";
+import fs from "fs";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 
 const root = path.resolve(__dirname, "..");
 const src = (p: string) => path.resolve(root, "src", p);
+const site = path.resolve(__dirname, "site");
+
+// lantern/site/ also holds cover.png (used by the bay), so instead of emptying
+// the folder, remove only what earlier builds wrote, and leave a redirect for
+// old links to demo/index.html.
+const keep = new Set(["cover.png"]);
+const siteFiles: Plugin = {
+  name: "lantern-site-files",
+  apply: "build",
+  buildStart() {
+    if (!fs.existsSync(site)) return;
+    for (const name of fs.readdirSync(site)) {
+      if (!keep.has(name)) fs.rmSync(path.join(site, name), { recursive: true, force: true });
+    }
+  },
+  closeBundle() {
+    fs.mkdirSync(path.join(site, "demo"), { recursive: true });
+    fs.writeFileSync(
+      path.join(site, "demo", "index.html"),
+      `<!doctype html><meta charset="utf-8"><title>Benito Bowl</title>
+<meta name="robots" content="noindex">
+<script>location.replace("../" + location.hash);</script>
+<meta http-equiv="refresh" content="0; url=../">
+<a href="../">Open Benito Bowl</a>
+`,
+    );
+  },
+};
 
 export default defineConfig({
   root,
   base: "./",
-  plugins: [react()],
+  plugins: [react(), siteFiles],
   define: {
     "import.meta.env.VITE_DEMO": JSON.stringify("true"),
     // The real client is never bundled, but keep these empty for safety
@@ -34,8 +65,8 @@ export default defineConfig({
     ],
   },
   build: {
-    outDir: path.resolve(__dirname, "site/demo"),
-    emptyOutDir: true,
+    outDir: site,
+    emptyOutDir: false,
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 1200,
   },
