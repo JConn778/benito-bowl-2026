@@ -31,9 +31,12 @@ You need a Supabase project:
 
 Questions can be added and removed from the host panel. Categories appear in the order of their first question.
 
-## Showcase demo
+## Lantern Bay build (no server)
 
-`lantern/` holds a static, offline demo of the app for a portfolio. It is built from this code with an in-memory stand-in for Supabase and fictional sample players:
+`lantern/` holds a static build of this app for the Lantern Bay portfolio, where it is served at `/projects/benito-bowl/`. It uses the same pages with an in-browser stand-in for Supabase (`src/demo/`). It has no accounts, no passwords and no server:
+
+- **Sample game:** one device against fictional players, with a sample answer key.
+- **Linked game:** the host's phone creates the game and shares a join link and QR code. Each player's picks come back as a "send to host" link. The host grades the game and shares a results link. Game data travels compressed in the URL `#fragment`, never in a query string, and every link is validated when it's opened. The leaderboard lives on the host's phone.
 
 ```sh
 npx vite build --config lantern/vite.demo.config.ts
