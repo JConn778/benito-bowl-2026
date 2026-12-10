@@ -32,10 +32,10 @@ The app's data layer is `src/game/store.ts`, and the link format is in `src/game
 
 ## Lantern Bay build
 
-`lantern/site/` is the same app built for the Lantern Bay portfolio, served at `/projects/benito-bowl/`. League and brand logos and photos are swapped for original artwork:
+`lantern/site/` is the same app built for the Lantern Bay portfolio, served at `/projects/benito-bowl/` under the generic name **Kickoff Picks**. All party-specific content lives in `src/content/party.ts`; the Lantern build swaps in `src/content/lantern.ts` instead. That file has fictional teams, a generic question set, general football trivia and "learn the lingo" cards, and the poster art is original. Nothing from the original party ships there.
 
 ```sh
 npx vite build --config lantern/vite.config.ts
 ```
 
-The output is committed (`cover.png` there is kept). Rebuild it when the app changes. `lantern/site/demo/` only redirects old links.
+The output is committed (`cover.png` there is kept; `lantern/tools/` renders it). Rebuild it when the app changes. `lantern/site/demo/` only redirects old links.

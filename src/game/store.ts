@@ -9,6 +9,7 @@
  *   host    a real game this device created; it collects players' picks
  *           from links and does the grading
  *   player  a game joined from the host's link; picks go back by link */
+import { content } from '@/content/party';
 import { SAMPLE_PLAYERS, SAMPLE_QUESTIONS, SAMPLE_TEXT_GUESSES } from './sampleData';
 import {
   AnswerMap, GameDef, LIMITS, PicksPayload, ResultsPayload, buildLink, cleanText, newGameId,
@@ -37,11 +38,12 @@ interface Slot {
   db: DB;
 }
 
-const ACTIVE_KEY = 'benito-bowl-active';
-const SAMPLE_KEY = 'benito-bowl-demo-db-v1'; // key name kept so saved sample games survive
+const P = content.storagePrefix;
+const ACTIVE_KEY = `${P}-active`;
+const SAMPLE_KEY = content.sampleKey;
 const NONE_KEY = 'none';
 const slotKey = (mode: Mode, id: string | null) =>
-  mode === 'none' ? NONE_KEY : mode === 'sample' ? SAMPLE_KEY : `benito-bowl-${mode}-${id}`;
+  mode === 'none' ? NONE_KEY : mode === 'sample' ? SAMPLE_KEY : `${P}-${mode}-${id}`;
 const LATENCY_MS = 150;
 
 let seq = 0;
@@ -143,7 +145,7 @@ function sampleSlot(): Slot {
 
 function noneSlot(): Slot {
   return {
-    meta: { mode: 'none', gameId: null, title: 'Benito Bowl', groups: [], lockAt: null, meId: null, pendingShare: false, hasResults: false },
+    meta: { mode: 'none', gameId: null, title: content.appName, groups: [], lockAt: null, meId: null, pendingShare: false, hasResults: false },
     db: { prop_bets: presetQuestions(), users: [], user_answers: [], app_settings: settingsRow() },
   };
 }
@@ -177,8 +179,8 @@ function activate(next: Slot) {
   db = next.db;
   const key = slotKey(next.meta.mode, next.meta.gameId);
   storage.set(ACTIVE_KEY, key);
-  if (next.meta.mode === 'host') storage.set('benito-bowl-last-host', key);
-  if (next.meta.mode === 'player') storage.set('benito-bowl-last-player', key);
+  if (next.meta.mode === 'host') storage.set(`${P}-last-host`, key);
+  if (next.meta.mode === 'player') storage.set(`${P}-last-player`, key);
   persist(['users', 'prop_bets', 'user_answers', 'app_settings']);
 }
 
@@ -192,7 +194,7 @@ function persist(changedTables: string[] = []) {
   listeners.forEach((l) => {
     if (changedTables.includes(l.table)) setTimeout(l.cb, 0);
   });
-  window.dispatchEvent(new CustomEvent('benito-game-change'));
+  window.dispatchEvent(new CustomEvent('game-change'));
 }
 
 // ---------- rules shared by every mode ----------
@@ -555,7 +557,7 @@ export const game = {
   playerCount: () => db.users.filter((u) => db.user_answers.some((a) => a.user_id === u.id)).length,
   players: () => db.users.map((u) => ({ name: u.name as string, group: u.group_name as string, picks: db.user_answers.filter((a) => a.user_id === u.id).length })),
   hostedGame: (): Meta | null => {
-    const key = storage.raw('benito-bowl-last-host');
+    const key = storage.raw(`${P}-last-host`);
     const s = key ? loadSlotByKey(key) : null;
     return s ? s.meta : null;
   },
@@ -571,13 +573,13 @@ export const game = {
       },
       db: { prop_bets: presetQuestions(), users: [], user_answers: [], app_settings: settingsRow() },
     };
-    storage.set('benito-bowl-last-host', slotKey('host', id));
+    storage.set(`${P}-last-host`, slotKey('host', id));
     activate(next);
     return id;
   },
 
   resumeHostedGame(): boolean {
-    const key = storage.raw('benito-bowl-last-host');
+    const key = storage.raw(`${P}-last-host`);
     const s = key ? loadSlotByKey(key) : null;
     if (!s) return false;
     activate(s);
@@ -726,15 +728,15 @@ export const game = {
     slot = noneSlot();
     db = slot.db;
     storage.set(ACTIVE_KEY, NONE_KEY);
-    window.dispatchEvent(new CustomEvent('benito-game-change'));
+    window.dispatchEvent(new CustomEvent('game-change'));
   },
   joinedGame: (): Meta | null => {
-    const key = storage.raw('benito-bowl-last-player');
+    const key = storage.raw(`${P}-last-player`);
     const s = key ? loadSlotByKey(key) : null;
     return s ? s.meta : null;
   },
   resumeJoinedGame(): boolean {
-    const key = storage.raw('benito-bowl-last-player');
+    const key = storage.raw(`${P}-last-player`);
     const s = key ? loadSlotByKey(key) : null;
     if (!s) return false;
     activate(s);

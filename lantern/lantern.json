@@ -1,7 +1,7 @@
 {
   "slug": "benito-bowl",
-  "title": "Benito Bowl",
-  "short": "Benito Bowl",
+  "title": "Kickoff Picks",
+  "short": "Kickoff Picks",
   "blurb": "A phone-first prop-pick game for game-day parties. Host a game, invite everyone by link or QR code, lock picks at kickoff and run a live leaderboard. No accounts, no server.",
   "tags": [
     "React",
@@ -11,7 +11,7 @@
     "QR links",
     "Party game"
   ],
-  "date": "2026-02-08",
+  "date": "2026-12-09",
   "cover": "cover.png",
   "app": ""
 }

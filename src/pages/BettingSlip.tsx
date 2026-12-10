@@ -4,11 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { backend } from '@/game/store';
 import { useUser } from '@/hooks/useUser';
-import { PropBet, getOptionsArray, groupByCategory, isCoquiQuestion } from '@/types/propBets';
+import { PropBet, getOptionsArray, groupByCategory } from '@/types/propBets';
 import { toast } from 'sonner';
 import { Progress } from '@/components/ui/progress';
 import { AppScreen, ErrorScreen, LoadingScreen } from '@/components/AppScreen';
-import coquiGif from '@/assets/coqui-reference.gif';
+import { content } from '@/content/party';
 
 export default function BettingSlip() {
   const { user, isLoading: userLoading } = useUser();
@@ -166,8 +166,8 @@ export default function BettingSlip() {
                       {bet.question_text}
                     </p>
 
-                    {isCoquiQuestion(bet) && (
-                      <img src={coquiGif} alt="A coquí frog for reference" className="w-32 h-auto rounded-lg mb-3" />
+                    {content.questionPicture?.matches(bet.question_text) && (
+                      <img src={content.questionPicture.src} alt={content.questionPicture.alt} className="w-32 h-auto rounded-lg mb-3" />
                     )}
 
                     {bet.is_text_input ? (

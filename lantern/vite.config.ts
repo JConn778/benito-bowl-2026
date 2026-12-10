@@ -1,10 +1,13 @@
 // Builds the Lantern Bay version of the app into lantern/site/ (served at
 // /projects/benito-bowl/).
 //   npx vite build --config lantern/vite.config.ts
-// It is the same app as the main build; only a few images (league and brand
-// logos, photos) are swapped for original artwork so the public copy is clean.
+// It is the same app as the main build with its party-specific content
+// swapped out: src/content/lantern.ts (a fictional game, generic trivia and a
+// generic name) replaces src/content/party.ts, and the poster art is replaced
+// with original artwork. Nothing from the original party ends up in here.
 import { defineConfig, type Plugin } from "vite";
 import fs from "fs";
+import { content } from "../src/content/lantern";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 
@@ -25,15 +28,20 @@ const siteFiles: Plugin = {
       if (!keep.has(name)) fs.rmSync(path.join(site, name), { recursive: true, force: true });
     }
   },
+  // The page title and meta tags use the generic name
+  transformIndexHtml(html) {
+    return html
+      .replace(/Benito Bowl[^<"]*/g, (m) => (m.includes(":") ? `${content.appName}: game-day prop picks with a live leaderboard` : content.appName));
+  },
   closeBundle() {
     fs.mkdirSync(path.join(site, "demo"), { recursive: true });
     fs.writeFileSync(
       path.join(site, "demo", "index.html"),
-      `<!doctype html><meta charset="utf-8"><title>Benito Bowl</title>
+      `<!doctype html><meta charset="utf-8"><title>${content.appName}</title>
 <meta name="robots" content="noindex">
 <script>location.replace("../" + location.hash);</script>
 <meta http-equiv="refresh" content="0; url=../">
-<a href="../">Open Benito Bowl</a>
+<a href="../">Open ${content.appName}</a>
 `,
     );
   },
@@ -46,12 +54,9 @@ export default defineConfig({
   envDir: path.resolve(__dirname, "no-env"), // never read any local .env
   resolve: {
     alias: [
+      { find: "@/content/party", replacement: src("content/lantern.ts") },
       { find: "@/assets/login-background.png", replacement: src("game/assets/login-background.svg") },
       { find: "@/assets/betting-slip-background.png", replacement: src("game/assets/betting-slip-background.svg") },
-      { find: "@/assets/seahawks.svg", replacement: src("game/assets/team-sea.svg") },
-      { find: "@/assets/patriots.svg", replacement: src("game/assets/team-ne.svg") },
-      { find: "@/assets/bad-bunny-shrek.png", replacement: src("game/assets/bunny.svg") },
-      { find: "@/assets/coqui-reference.gif", replacement: src("game/assets/coqui.svg") },
       { find: "@", replacement: path.resolve(root, "src") },
     ],
   },

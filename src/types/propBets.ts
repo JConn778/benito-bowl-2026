@@ -74,6 +74,3 @@ export function rankWithTies(scores: number[]): number[] {
     return acc;
   }, []);
 }
-
-/** Questions about the coquí frog get a little reference picture. */
-export const isCoquiQuestion = (bet: Pick<PropBet, 'question_text'>) => /coqu[ií]/i.test(bet.question_text);

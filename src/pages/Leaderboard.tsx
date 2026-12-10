@@ -5,32 +5,40 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { backend } from '@/game/store';
 import { useUser } from '@/hooks/useUser';
-import { User, findWinnerQuestion, rankWithTies } from '@/types/propBets';
+import { Json, User, findWinnerQuestion, getOptionsArray, rankWithTies } from '@/types/propBets';
 import { Trophy, Medal, Award, Sparkles, Music, ChevronRight } from 'lucide-react';
 import { AppScreen, ErrorScreen, LoadingScreen } from '@/components/AppScreen';
-import seahawksLogo from '@/assets/seahawks.svg';
-import patriotsLogo from '@/assets/patriots.svg';
-import badBunnyShrek from '@/assets/bad-bunny-shrek.png';
+import { content } from '@/content/party';
 
 const navyButton = { backgroundColor: '#1E3141' };
 
-const getTeamIcon = (answer: string | undefined) => {
-  if (!answer) return null;
-  const a = answer.toLowerCase().trim();
-  const img = (src: string, alt: string) => (
-    <img src={src} alt={`Picked ${alt}`} title={`Picked ${alt}`} className="w-10 h-10 object-contain" />
+// A small badge for each player's pick to win: the team's initials, coloured
+// by the team's position in the question's options.
+const TEAM_COLOURS = ['#E3A86A', '#5B8DEF', '#B48AE0', '#7FC8A9'];
+function TeamBadge({ pick, options }: { pick?: string; options: string[] }) {
+  if (!pick) return null;
+  const i = options.indexOf(pick);
+  if (i < 0) return null;
+  const words = pick.trim().split(/\s+/);
+  const label = (words.length > 1 ? words.map((w) => w[0]).join('') : pick).slice(0, 3).toUpperCase();
+  return (
+    <span
+      className="w-10 h-10 rounded-full flex items-center justify-center text-[11px] font-extrabold bg-[#0f2a44] flex-shrink-0"
+      style={{ border: `2px solid ${TEAM_COLOURS[i % TEAM_COLOURS.length]}`, color: '#F2EADF' }}
+      title={`Picked ${pick}`}
+      aria-label={`Picked ${pick}`}
+    >
+      {label}
+    </span>
   );
-  if (a.includes('seahawk')) return img(seahawksLogo, 'Seahawks');
-  if (a.includes('patriot')) return img(patriotsLogo, 'Patriots');
-  if (a.includes('bunny')) return img(badBunnyShrek, 'Bad Bunny');
-  return null;
-};
+}
 
 export default function Leaderboard() {
   const { user, isLoading: userLoading } = useUser();
   const navigate = useNavigate();
   const [users, setUsers] = useState<User[]>([]);
   const [userPicks, setUserPicks] = useState<Record<string, string>>({});
+  const [winnerOptions, setWinnerOptions] = useState<string[]>([]);
   const [showGlobal, setShowGlobal] = useState(!user);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -63,7 +71,7 @@ export default function Leaderboard() {
       const [usersRes, settingsRes, betsRes] = await Promise.all([
         backend.from('users').select('*').order('total_score', { ascending: false }),
         backend.from('app_settings').select('submissions_locked').eq('id', 'global').single(),
-        backend.from('prop_bets').select('id, question_text'),
+        backend.from('prop_bets').select('id, question_text, options'),
       ]);
       if (usersRes.error) throw usersRes.error;
       setUsers(usersRes.data || []);
@@ -71,6 +79,7 @@ export default function Leaderboard() {
 
       const winnerQ = findWinnerQuestion(betsRes.data || []);
       if (winnerQ) {
+        setWinnerOptions(getOptionsArray((winnerQ as { options?: Json }).options ?? []));
         const { data } = await backend.from('user_answers').select('user_id, answer').eq('prop_bet_id', winnerQ.id);
         const picks: Record<string, string> = {};
         (data || []).forEach(row => {
@@ -177,8 +186,7 @@ export default function Leaderboard() {
       {!submissionsLocked && (
         <div className="glass-card rounded-xl p-4 mb-6 text-center">
           <p className="text-foreground font-medium text-sm">
-            🔒 Other players stay hidden until kickoff. Meanwhile, read some Bad Bunny fun facts or learn a little
-            Spanish!
+            {content.leaderboardHint}
           </p>
         </div>
       )}
@@ -196,7 +204,7 @@ export default function Leaderboard() {
             const hidden = !submissionsLocked && !isCurrentUser;
             const canOpen = !hidden;
 
-            const content = (
+            const rowContent = (
               <>
                 <div className="flex items-center justify-center w-8 flex-shrink-0">{getRankIcon(rank)}</div>
 
@@ -208,10 +216,10 @@ export default function Leaderboard() {
                     >
                       <span className="truncate">{u.name}</span>
                       {u.achievements?.includes('spanish_complete') && (
-                        <span className="ml-1 flex-shrink-0" title="Finished Learn Español">🇵🇷</span>
+                        <span className="ml-1 flex-shrink-0" title={content.badges.cards.label}>{content.badges.cards.emoji}</span>
                       )}
                       {u.achievements?.includes('fun_facts_complete') && (
-                        <span className="ml-1 flex-shrink-0" title="Read every fun fact">🧠</span>
+                        <span className="ml-1 flex-shrink-0" title={content.badges.facts.label}>{content.badges.facts.emoji}</span>
                       )}
                       {isCurrentUser && <span className="ml-2 text-xs flex-shrink-0">(You)</span>}
                     </p>
@@ -222,7 +230,7 @@ export default function Leaderboard() {
                       </p>
                     )}
                   </div>
-                  {submissionsLocked && getTeamIcon(userPicks[u.id])}
+                  {submissionsLocked && <TeamBadge pick={userPicks[u.id]} options={winnerOptions} />}
                 </div>
 
                 <div className="text-right flex-shrink-0">
@@ -246,10 +254,10 @@ export default function Leaderboard() {
                     className={`${rowClass} transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
                     aria-label={`${isCurrentUser ? 'Your picks' : `${u.name}'s picks`}, ${u.total_score} points`}
                   >
-                    {content}
+                    {rowContent}
                   </button>
                 ) : (
-                  <div className={rowClass}>{content}</div>
+                  <div className={rowClass}>{rowContent}</div>
                 )}
               </li>
             );
@@ -261,11 +269,11 @@ export default function Leaderboard() {
         <div className="mt-6 space-y-3">
           <Button onClick={() => navigate('/fun-facts')} className="w-full py-3 rounded-xl text-white font-semibold text-sm" style={navyButton}>
             <Sparkles className="w-4 h-4 mr-2" aria-hidden="true" />
-            Bad Bunny Fun Facts
+            {content.facts.menuLabel}
           </Button>
           <Button onClick={() => navigate('/learn-espanol')} className="w-full py-3 rounded-xl text-white font-semibold text-sm" style={navyButton}>
             <Music className="w-4 h-4 mr-2" aria-hidden="true" />
-            Learn Español with Conejo Malo!
+            {content.cards.menuLabel}
           </Button>
           <p className="text-center pt-2">
             <button type="button" onClick={() => navigate('/')} className="text-white/80 underline text-sm">

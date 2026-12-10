@@ -8,6 +8,7 @@ import { useUser } from '@/hooks/useUser';
 import { MAX_GROUP_LENGTH, MAX_NAME_LENGTH } from '@/types/propBets';
 import { toast } from 'sonner';
 import loginBackground from '@/assets/login-background.png';
+import { content } from '@/content/party';
 
 const NEW_GROUP = '__new__';
 
@@ -99,7 +100,7 @@ export default function Login() {
         backgroundColor: '#1E3141',
       }}
     >
-      <h1 className="sr-only">Benito Bowl: game-day prop picks</h1>
+      <h1 className="sr-only">{content.appName}: {content.tagline}</h1>
       {/* Form sits between the goalposts of the background art */}
       <div className="w-full max-w-[300px] px-4 mt-[34vh] pb-10">
         {isChecking ? null : user ? (
@@ -199,7 +200,7 @@ export default function Login() {
               className="w-full h-14 text-lg font-bold text-white rounded-xl shadow-lg mt-4"
               style={{ backgroundColor: '#1E3141' }}
             >
-              {isSubmitting ? 'Joining…' : '¡VAMOS!'}
+              {isSubmitting ? 'Joining…' : content.joinCta}
             </Button>
             <p className="text-white/90 text-xs text-center drop-shadow">
               Already played? Use the same name and group to pick up where you left off.
