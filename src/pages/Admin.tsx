@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -8,7 +8,11 @@ import { toast } from 'sonner';
 import {
   CheckCircle, Circle, Trash2, Users, Lock, Unlock, Loader2, X, Eye, ChevronDown, ChevronUp, Plus, ListPlus,
 } from 'lucide-react';
-import { AppScreen } from '@/components/AppScreen';
+import { AppScreen, ErrorScreen, LoadingScreen } from '@/components/AppScreen';
+
+// In the Lantern Bay build there's no server and no password: the host is
+// whoever runs the game on this device. The real app keeps the password gate.
+const IS_DEMO = import.meta.env.VITE_DEMO === 'true';
 
 interface AdminData {
   propBets: PropBet[];
@@ -42,6 +46,7 @@ export default function Admin() {
   const [passwordInput, setPasswordInput] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [demoState, setDemoState] = useState<'checking' | 'ok' | 'blocked'>('checking');
 
   const [propBets, setPropBets] = useState<PropBet[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -84,6 +89,20 @@ export default function Admin() {
     const { data } = await call({ action: 'get_admin_data' });
     if (data) applyData(data, resetAnswers);
   };
+
+  useEffect(() => {
+    if (!IS_DEMO) return;
+    call({ action: 'get_admin_data' }, '').then(({ data, error }) => {
+      if (error || !data) {
+        setDemoState('blocked');
+        return;
+      }
+      setIsAuthenticated(true);
+      applyData(data, true);
+      setDemoState('ok');
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -242,6 +261,11 @@ export default function Admin() {
   const categories = grouped.map(g => g.category);
   const usersWithSubmissions = users.filter(u => userAnswers.some(a => a.user_id === u.id));
   const answeredQuestions = propBets.filter(b => b.correct_answer?.trim()).length;
+
+  if (IS_DEMO && demoState === 'checking') return <LoadingScreen label="Opening the host panel…" />;
+  if (IS_DEMO && demoState === 'blocked') {
+    return <ErrorScreen message="Only the host's phone can enter answers. Ask the host to share the results link." />;
+  }
 
   // Password gate
   if (!isAuthenticated) {
